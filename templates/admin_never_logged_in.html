@@ -1,0 +1,879 @@
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Never Logged-In Accounts</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    /* PRESERVED: Selected row background color - theme-aware yellow highlight */
+    tbody tr.selected-row { 
+      background: #fff9a0 !important; /* Yellow highlight for light theme */
+    }
+    
+    [data-theme="dark"] tbody tr.selected-row {
+      background: rgba(255, 249, 160, 0.4) !important; /* More visible yellow for dark theme */
+    }
+
+    /* PRESERVED: Reset button - hidden by default, shown when rows are checked */
+    #reset-btn { 
+      display: none; 
+      margin-left: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--secondary-color);
+      font-weight: 600;
+      color: var(--text-color);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Alternating row background colors - theme-aware */
+    tbody tr:nth-child(odd) { 
+      background: rgba(99, 102, 241, 0.08); /* Light indigo tint */
+    }
+    tbody tr:nth-child(even) { 
+      background: rgba(139, 92, 246, 0.08); /* Light purple tint */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(odd) {
+      background: rgba(99, 102, 241, 0.15); /* Darker indigo for dark theme */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(even) {
+      background: rgba(139, 92, 246, 0.15); /* Darker purple for dark theme */
+    }
+
+    /* Styling for sortable headers */
+    th a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: normal;
+      transition: var(--transition);
+    }
+    th a:hover {
+      text-decoration: underline;
+      color: var(--primary-color);
+    }
+    .sort-indicator { 
+      font-size: 0.8em; 
+    }
+    
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      text-decoration: none;
+      font-size: 0.95em;
+      font-weight: 600;
+      margin: 2px 0;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: var(--shadow);
+    }
+    
+    .action-btn:hover { 
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      z-index: 1000;
+      font-size: 24px;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    /* Sun/Moon Icons using CSS */
+    .theme-toggle::before {
+      content: '☀️';
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      table {
+        font-size: 0.9em;
+      }
+      
+      th, td {
+        padding: 8px;
+      }
+    }
+
+    /* Custom Modal Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal-dialog {
+      background: var(--card-bg);
+      padding: 32px;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      max-width: 600px;
+      width: 90%;
+      text-align: center;
+      color: var(--text-color);
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .modal-dialog .modal-title {
+      font-size: 1.5em;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+    .modal-dialog .modal-message {
+      margin-bottom: 24px;
+      line-height: 1.7;
+      color: var(--text-color);
+      white-space: pre-line;
+      text-align: left;
+    }
+    .modal-dialog .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .modal-dialog .modal-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      min-width: 100px;
+    }
+    .modal-dialog .modal-btn-danger {
+      background: var(--accent-color);
+      color: white;
+    }
+    .modal-dialog .modal-btn-danger:hover {
+      background: #c0392b;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+    .modal-dialog .modal-btn-secondary {
+      background: var(--text-muted);
+      color: white;
+    }
+    .modal-dialog .modal-btn-secondary:hover {
+      background: var(--text-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .capwatch-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.82em;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .capwatch-badge.ok {
+      background: var(--success-color);
+      color: #fff;
+    }
+    .capwatch-badge.warn {
+      background: var(--warning-color);
+      color: #1e293b;
+    }
+    tbody tr.row-roster-issue td {
+      background: rgba(245, 158, 11, 0.12);
+    }
+    [data-theme="dark"] tbody tr.row-roster-issue td {
+      background: rgba(245, 158, 11, 0.15);
+    }
+    [data-theme="dark"] .capwatch-badge.warn {
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1>Never Logged-In Accounts <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ count }} shown{% if membership == 'all' and attention_count %} - {{ attention_count }} not active in current CAPWATCH{% endif %})</span></h1>
+      <p style="margin: 8px 0 0 0; color: var(--text-muted); font-size: 0.92em; max-width: 900px;">
+        "Unit" and names here are from the last saved onboarding record. <strong>Current CAPWATCH</strong> is read live from <code>Member.txt</code> so you can see who has left the wing roster, moved to Unit 000, etc.
+      </p>
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard</a>
+        <span style="color: var(--text-color); font-weight: 600;">Track:</span>
+        <a class="action-btn" href="{{ url_for('admin.review_never_logged_in', sort_by=sort_by, order=order, track='all', membership=membership) }}" style="background: #6c757d;">All</a>
+        <a class="action-btn" href="{{ url_for('admin.review_never_logged_in', sort_by=sort_by, order=order, track='automated', membership=membership) }}" style="background: #17a2b8;">Automated</a>
+        <a class="action-btn" href="{{ url_for('admin.review_never_logged_in', sort_by=sort_by, order=order, track='manual', membership=membership) }}" style="background: #343a40;">Manual</a>
+        <span style="color: var(--text-color); font-weight: 600; margin-left: 8px;">CAPWATCH:</span>
+        <a class="action-btn" href="{{ url_for('admin.review_never_logged_in', sort_by=sort_by, order=order, track=track, membership='all') }}" style="background: #6c757d;">All rows</a>
+        <a class="action-btn" href="{{ url_for('admin.review_never_logged_in', sort_by=sort_by, order=order, track=track, membership='attention') }}" style="background: #fd7e14;">Needs attention</a>
+        <!-- PRESERVED: Reset button - appears when rows are checked -->
+        <button id="reset-btn" type="submit" form="never-logged-in-list" class="btn action-btn" style="display:none;">Resend/Reset Credentials</button>
+        {% if is_superadmin %}
+        <!-- Super-Admin only: Scrub Account button - appears when rows are checked -->
+        <button id="scrub-btn" type="button" class="btn action-btn" style="display:none; background: #dc3545; color: white;" onclick="confirmScrubAccounts()">Scrub Account</button>
+        <script>console.log('Template: is_superadmin={{ is_superadmin }}, scrub-btn should be rendered');</script>
+        {% else %}
+        <script>console.log('Template: is_superadmin={{ is_superadmin }}, scrub-btn NOT rendered');</script>
+        {% endif %}
+      </div>
+  <form id="never-logged-in-list" method="POST" action="{{ url_for('admin.resend_reset_credentials_bulk') }}">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" onclick="toggleAll(this.checked)"></th>
+          {% for col,label in [
+            ('provisioned_at','Date Provisioned'),
+            ('CAPID','CAPID'),
+            ('Rank','Rank'),
+            ('NameLast','Last Name'),
+            ('NameFirst','First Name'),
+            ('Unit','Unit (record)'),
+            ('capwatch','Current CAPWATCH'),
+            ('workspace_email','Workspace Email'),
+            ('contact_email','Contact Email')
+          ] %}
+          <th>
+            <a href="{{ url_for('admin.review_never_logged_in', sort_by=col, order=next_order, track=track, membership=membership) }}">
+              {{ label }}
+              {% if sort_by == col %}
+                <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+              {% endif %}
+            </a>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr class="{{ '' if u.live.ok_for_wing else 'row-roster-issue' }}">
+          <td><input type="checkbox" name="capid" value="{{u.CAPID}}" onclick="handleShiftClick(this, event)"></td>
+          <td>
+            {% if u.provisioned_at %}
+              {{ u.provisioned_at | format_datetime_short_year }}
+            {% else %}
+              <span style="color: #999;">N/A</span>
+            {% endif %}
+          </td>
+          <td>{{u.CAPID}}</td>
+          <td>{{u.Rank}}</td>
+          <td>{{u.NameLast}}</td>
+          <td>{{u.NameFirst}}</td>
+          <td>{{u.Unit}}</td>
+          <td>
+            <span class="capwatch-badge {{ 'ok' if u.live.ok_for_wing else 'warn' }}">{{ u.live.summary }}</span>
+            {% if u.live.unit_live %}
+              <div style="margin-top:4px;font-size:0.88em;color:var(--text-muted);">Unit {{ u.live.unit_live }}</div>
+            {% endif %}
+          </td>
+          <td>{{u.workspace_email}}</td>
+          <td>
+            {{u.contact_email}}
+            {% if u.automated_provisioning %}
+              <span style="background:#17a2b8;color:#fff;padding:2px 6px;border-radius:10px;font-size:0.85em; margin-left:6px;">Automated</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+      </form>
+    </div>
+  </div>
+  <script>
+    // Theme Toggle Functionality (Global) - Load immediately to prevent flash
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    let lastChecked = null;
+
+    function toggleRow(cb) {
+      cb.closest('tr').classList.toggle('selected-row', cb.checked);
+      updateResetButton();
+      updateScrubButton();
+    }
+
+    function handleShiftClick(cb, event) {
+      if (event.shiftKey && lastChecked && lastChecked !== cb) {
+        // Get all checkboxes
+        const checkboxes = Array.from(document.querySelectorAll('#never-logged-in-list input[name=capid]'));
+        
+        // Find the indices of the last checked and current checkboxes
+        const lastIndex = checkboxes.indexOf(lastChecked);
+        const currentIndex = checkboxes.indexOf(cb);
+        
+        // Determine the range
+        const start = Math.min(lastIndex, currentIndex);
+        const end = Math.max(lastIndex, currentIndex);
+        
+        // Set all checkboxes in the range to the same state as the current checkbox
+        for (let i = start; i <= end; i++) {
+          checkboxes[i].checked = cb.checked;
+          toggleRow(checkboxes[i]);
+        }
+      } else {
+        // Normal click - just toggle the row
+        toggleRow(cb);
+      }
+      
+      // Remember this checkbox for next shift-click
+      lastChecked = cb;
+    }
+
+    function toggleAll(on) {
+      document.querySelectorAll('#never-logged-in-list input[name=capid]')
+        .forEach(cb => { cb.checked = on; toggleRow(cb); });
+      updateResetButton();
+      updateScrubButton();
+      lastChecked = null; // Reset shift-click tracking
+    }
+    function updateResetButton() {
+      const checkboxes = document.querySelectorAll('#never-logged-in-list input[name=capid]');
+      const checkedBoxes = Array.from(checkboxes).filter(cb => cb.checked);
+      const anyChecked = checkedBoxes.length > 0;
+      const resetBtn = document.getElementById('reset-btn');
+      
+      if (resetBtn) {
+        // Check if user is an admin helper
+        const isHelper = {{ 'true' if is_admin_helper else 'false' }};
+        
+        if (!anyChecked) {
+          // No selections - hide button
+          resetBtn.style.display = 'none';
+          resetBtn.disabled = false;
+          resetBtn.title = '';
+        } else if (isHelper && checkedBoxes.length > 1) {
+          // Helper with multiple selections - show button but disable it
+          resetBtn.style.display = 'inline-block';
+          resetBtn.disabled = true;
+          resetBtn.title = 'Admin Helpers can only reset credentials for one member at a time';
+          resetBtn.style.opacity = '0.5';
+          resetBtn.style.cursor = 'not-allowed';
+        } else {
+          // Single selection or admin/superadmin - enable button
+          resetBtn.style.display = 'inline-block';
+          resetBtn.disabled = false;
+          resetBtn.title = '';
+          resetBtn.style.opacity = '1';
+          resetBtn.style.cursor = 'pointer';
+        }
+      }
+      
+    }
+    
+    // Processing overlay functions
+    function showProcessing(message = 'Processing... Please wait!') {
+      // Create overlay if it doesn't exist
+      let overlay = document.getElementById('processing-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'processing-overlay';
+        overlay.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.7);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 9999;
+          font-family: Arial, sans-serif;
+        `;
+        
+        const messageBox = document.createElement('div');
+        messageBox.style.cssText = `
+          background: white;
+          padding: 30px 40px;
+          border-radius: 8px;
+          text-align: center;
+          font-size: 18px;
+          font-weight: bold;
+          color: #333;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        `;
+        messageBox.textContent = message;
+        
+        const spinner = document.createElement('div');
+        spinner.style.cssText = `
+          margin: 20px auto 0;
+          width: 40px;
+          height: 40px;
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #007bff;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        `;
+        
+        // Add spinner animation
+        const style = document.createElement('style');
+        style.textContent = '@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }';
+        document.head.appendChild(style);
+        
+        messageBox.appendChild(spinner);
+        overlay.appendChild(messageBox);
+        document.body.appendChild(overlay);
+      }
+      overlay.style.display = 'flex';
+    }
+
+    function hideProcessing() {
+      const overlay = document.getElementById('processing-overlay');
+      if (overlay) {
+        overlay.style.display = 'none';
+      }
+    }
+
+    // Add processing indicator to form submission
+    document.getElementById('never-logged-in-list').addEventListener('submit', function(e) {
+      showProcessing('Resending/Resetting credentials... Please wait!');
+    });
+
+    // Initialize button visibility on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('DOM loaded, calling updateResetButton');
+      updateResetButton();
+      updateScrubButton();
+    });
+
+    // Update scrub button visibility (super-admin only)
+    function updateScrubButton() {
+      const scrubBtn = document.getElementById('scrub-btn');
+      if (!scrubBtn) {
+        console.log('updateScrubButton: scrub-btn element not found (user is not super-admin or button not rendered)');
+        return; // Button doesn't exist for non-super-admins
+      }
+      
+      console.log('updateScrubButton: scrub-btn element found, updating visibility');
+      const checkboxes = document.querySelectorAll('#never-logged-in-list input[name=capid]');
+      const checkedBoxes = Array.from(checkboxes).filter(cb => cb.checked);
+      const anyChecked = checkedBoxes.length > 0;
+      
+      console.log(`updateScrubButton: ${checkedBoxes.length} checkboxes checked, anyChecked=${anyChecked}`);
+      if (anyChecked) {
+        scrubBtn.style.display = 'inline-block';
+        console.log('updateScrubButton: Setting scrub-btn display to inline-block');
+      } else {
+        scrubBtn.style.display = 'none';
+        console.log('updateScrubButton: Setting scrub-btn display to none');
+      }
+    }
+
+    // Confirm scrub accounts with scary modal
+    function confirmScrubAccounts() {
+      const checkboxes = document.querySelectorAll('#never-logged-in-list input[name=capid]:checked');
+      const count = checkboxes.length;
+      
+      if (count === 0) {
+        alert('Please select at least one account to scrub.');
+        return;
+      }
+      
+      const capids = Array.from(checkboxes).map(cb => cb.value).join(', ');
+      const pluralAccount = count === 1 ? 'account' : 'accounts';
+      
+      showModal(
+        '⚠️ DANGER: SCRUB ACCOUNTS',
+        `⚠️⚠️⚠️ YOU ARE ABOUT TO PERMANENTLY DELETE ${count} ${pluralAccount.toUpperCase()} ⚠️⚠️⚠️\n\nCAPIDs: ${capids}\n\nThis will:\n• VERIFY that accounts have NEVER logged in (safety check)\n• DELETE the Google Workspace account permanently\n• REMOVE all database records\n• CANNOT be undone\n• Account will be treated as NEW on next sync\n\n⚠️ SAFETY: Accounts that have logged in will be SKIPPED automatically.\n\nThis is a PERMANENT and IRREVERSIBLE operation.\n\nAre you ABSOLUTELY CERTAIN you want to proceed?`,
+        {
+          confirm: true,
+          confirmText: 'Yes, Scrub Permanently',
+          cancelText: 'Cancel',
+          onConfirm: function() {
+            submitScrubForm();
+          }
+        }
+      );
+    }
+
+    // Submit scrub form
+    function submitScrubForm() {
+      showProcessing('Scrubbing accounts... This may take a moment.');
+      const form = document.getElementById('never-logged-in-list');
+      form.action = '{{ url_for("admin.scrub_accounts") }}';
+      form.submit();
+    }
+
+    // Modal function
+    function showModal(title, message, options = {}) {
+      const overlay = document.getElementById('modal-overlay');
+      const titleEl = document.getElementById('modal-title');
+      const messageEl = document.getElementById('modal-message');
+      const buttonsEl = document.getElementById('modal-buttons');
+      
+      titleEl.textContent = title;
+      messageEl.textContent = message;
+      buttonsEl.innerHTML = '';
+      
+      if (options.confirm) {
+        // Confirmation dialog
+        const confirmBtn = document.createElement('button');
+        confirmBtn.className = 'modal-btn modal-btn-danger';
+        confirmBtn.textContent = options.confirmText || 'Yes';
+        confirmBtn.onclick = () => {
+          overlay.classList.remove('show');
+          if (options.onConfirm) options.onConfirm();
+        };
+        buttonsEl.appendChild(confirmBtn);
+        
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'modal-btn modal-btn-secondary';
+        cancelBtn.textContent = options.cancelText || 'Cancel';
+        cancelBtn.onclick = () => {
+          overlay.classList.remove('show');
+          if (options.onCancel) options.onCancel();
+        };
+        buttonsEl.appendChild(cancelBtn);
+      } else {
+        // Alert dialog
+        const okBtn = document.createElement('button');
+        okBtn.className = 'modal-btn modal-btn-secondary';
+        okBtn.textContent = 'OK';
+        okBtn.onclick = () => {
+          overlay.classList.remove('show');
+        };
+        buttonsEl.appendChild(okBtn);
+      }
+      
+      overlay.classList.add('show');
+    }
+  </script>
+
+  <!-- Custom Modal Dialog -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-message" id="modal-message"></div>
+      <div class="modal-buttons" id="modal-buttons"></div>
+    </div>
+  </div>
+
+    <!-- Global Footer -->
+    <footer style="
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #404040;
+      padding: 20px 0;
+      width: 100%;
+      text-align: center;
+      color: white;
+      z-index: 1000;
+    ">
+      <div style="font-size: 0.75em; margin-bottom: 3px;">
+        CAPWATCH Google Workspace Dashboard
+      </div>
+      <div style="font-size: 0.65em; color: #d0d0d0;">
+        by Maj Jayson Hansen (621633)
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="UTF-8">
+{% include 'includes/csrf_protect.html' %}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inactive OU Users - CAPWATCH Google Workspace</title>
+  <style>
+    :root {
+      --primary-color: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-light: #818cf8;
+      --secondary-color: #8b5cf6;
+      --accent-color: #e63946;
+      --success-color: #10b981;
+      --text-color: #1f2937;
+      --text-muted: #6b7280;
+      --bg-color: #f9fafb;
+      --card-bg: #ffffff;
+      --border-color: #e5e7eb;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      --shadow-hover: 0 4px 6px rgba(0, 0, 0, 0.1);
+      --radius: 8px;
+      --transition: all 0.3s ease;
+    }
+
+    [data-theme="dark"] {
+      --text-color: #f9fafb;
+      --text-muted: #9ca3af;
+      --bg-color: #111827;
+      --card-bg: #1f2937;
+      --border-color: #374151;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg-color);
+      color: var(--text-color);
+      line-height: 1.6;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding: 20px;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .header h1 {
+      font-size: 1.75em;
+      color: var(--text-color);
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-info img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+    }
+
+    .role-badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      font-weight: 600;
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      color: var(--text-color);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95em;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-block;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      border: none;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      color: white;
+    }
+
+    .btn-undo {
+      background: var(--success-color);
+      color: white;
+    }
+
+    .btn-undo:hover {
+      background: #059669;
+      color: white;
+    }
+
+    .btn-confirm {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-confirm:hover {
+      background: var(--primary-dark);
+      color: white;
+    }
+
+    #undo-move-btn, #confirm-move-btn {
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--secondary-color);
+      font-weight: 600;
+      color: var(--text-color);
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      padding-right: 24px;
+    }
+
+    th.sortable:hover {
+      background: var(--primary-light);
+    }
+
+    th.sortable::after {
+      content: ' ↕';
+      position: absolute;
+      right: 8px;
+      opacity: 0.5;
+      font-size: 0.9em;
+    }
+
+    th.sortable.sort-asc::after {
+      content: ' ↑';
+      opacity: 1;
+    }
+
+    th.sortable.sort-desc::after {
+      content: ' ↓';
+      opacity: 1;
+    }
+
+    /* Alternating row background colors - theme-aware */
+    tbody tr:nth-child(odd) { 
+      background: rgba(99, 102, 241, 0.08);
+    }
+    tbody tr:nth-child(even) { 
+      background: rgba(139, 92, 246, 0.08);
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(odd) {
+      background: rgba(99, 102, 241, 0.15);
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(even) {
+      background: rgba(139, 92, 246, 0.15);
+    }
+
+    tbody tr.selected-row {
+      background: #fff9a0 !important;
+    }
+    
+    [data-theme="dark"] tbody tr.selected-row {
+      background: rgba(255, 249, 160, 0.4) !important;
+    }
+
+    .section-header {
+      font-size: 1.3em;
+      font-weight: 600;
+      margin: 32px 0 16px 0;
+      color: var(--text-color);
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      font-size: 1.5em;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    .theme-toggle::before {
+      content: '☀️';
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+
+
+    .flash-container {
+      margin-bottom: 16px;
+    }
+
+    .flash-message {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+    }
+
+    .flash-message.success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #10b981;
+    }
+
+    .flash-message.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #ef4444;
+    }
+
+    .flash-message.warning {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    /* Custom Modal Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal-dialog {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      animation: modalFadeIn 0.2s ease-out;
+    }
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .modal-title {
+      font-size: 1.3em;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text-color);
+    }
+    .modal-message {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .modal-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius);
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .modal-btn-confirm {
+      background: var(--primary-color);
+      color: white;
+    }
+    .modal-btn-confirm:hover {
+      background: var(--primary-dark);
+    }
+    .modal-btn-cancel {
+      background: var(--border-color);
+      color: var(--text-color);
+    }
+    .modal-btn-cancel:hover {
+      background: #d1d5db;
+    }
+    [data-theme="dark"] .modal-btn-cancel:hover {
+      background: #4b5563;
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+  
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1>Inactive OU Management <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ total_count }} total)</span></h1>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">
+        Manage users in the Inactive OU. Users are moved here if they are in Unit "000" or no longer appear in CAPWATCH.
+      </p>
+
+      <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div class="flash-message {{ category }}">
+                {{ msg }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+      </div>
+
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard</a>
+        {% if is_superadmin %}
+        <form id="undo-form" method="POST" action="{{ url_for('admin.undo_ou_move') }}" style="display: inline;">
+          <button type="submit" id="undo-move-btn" class="btn btn-undo">Undo Move (Selected)</button>
+        </form>
+        <form id="confirm-form" method="POST" action="{{ url_for('admin.confirm_ou_move') }}" style="display: inline;">
+          <button type="submit" id="confirm-move-btn" class="btn btn-confirm">Confirm Move (Selected)</button>
+        </form>
+        <form id="deceased-form" method="POST" action="{{ url_for('admin.mark_as_deceased') }}" style="display: inline;">
+          <button type="submit" id="mark-deceased-btn" class="btn" style="display: none; background: #6b7280; color: white;">Mark as Deceased</button>
+        </form>
+        <form id="retired-form" method="POST" action="{{ url_for('admin.mark_as_retired') }}" style="display: inline;">
+          <button type="submit" id="mark-retired-btn" class="btn" style="display: none; background: #6b7280; color: white;">Mark as Retired</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if inactive_users %}
+      <h2 class="section-header">Users in Inactive OU ({{ inactive_count }})</h2>
+      <form id="inactive-form">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" onclick="toggleAllInactive(this.checked)"></th>
+              <th class="sortable" onclick="sortTable('inactive', 'capid')">CAPID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th class="sortable" onclick="sortTable('inactive', 'reason')">Reason</th>
+              <th class="sortable" onclick="sortTable('inactive', 'moved_at')">Moved At</th>
+              <th>Current OU</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in inactive_users %}
+            <tr>
+              <td><input type="checkbox" name="capid" value="{{ user.capid }}" data-ou-leaf="{{ user.current_ou_leaf }}" onchange="updateButtons()"></td>
+              <td data-sort-value="{{ user.capid }}">{{ user.capid }}</td>
+              <td>{{ user.name or 'N/A' }}</td>
+              <td>{{ user.email }}</td>
+              <td data-sort-value="{{ user.reason }}">{{ user.reason }}</td>
+              <td data-sort-value="{% if user.moved_at %}{{ user.moved_at.strftime('%Y-%m-%d %H:%M:%S') }}{% else %}9999-12-31 23:59:59{% endif %}">
+                {{ user.moved_at | format_datetime }}
+              </td>
+              <td>{{ user.current_ou_leaf or 'N/A' }}</td>
+              <td>
+                {% if is_superadmin %}
+                <form method="POST" action="{{ url_for('admin.undo_ou_move') }}" style="display: inline;">
+                  <input type="hidden" name="capid" value="{{ user.capid }}">
+                  <button type="submit" class="btn btn-undo" style="padding: 6px 12px; font-size: 0.85em;">Undo Move</button>
+                </form>
+                {% else %}
+                <span style="color: var(--text-muted); font-size: 0.85em;">Super-Admin only</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </form>
+      {% endif %}
+
+      {% if pending_moves %}
+      <h2 class="section-header">Pending Moves to Inactive OU ({{ pending_count }})</h2>
+      <form id="pending-form">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" onclick="toggleAllPending(this.checked)"></th>
+              <th class="sortable" onclick="sortTable('pending', 'capid')">CAPID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th class="sortable" onclick="sortTable('pending', 'reason')">Reason</th>
+              <th class="sortable" onclick="sortTable('pending', 'first_noticed_at')">First Noticed</th>
+              <th>Current OU</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in pending_moves %}
+            <tr>
+              <td><input type="checkbox" name="capid" value="{{ user.capid }}" onchange="updateButtons()"></td>
+              <td data-sort-value="{{ user.capid }}">{{ user.capid }}</td>
+              <td>{{ user.name or 'N/A' }}</td>
+              <td>{{ user.email }}</td>
+              <td data-sort-value="{{ user.reason }}">{{ user.reason }}</td>
+              <td data-sort-value="{% if user.first_noticed_at %}{{ user.first_noticed_at.strftime('%Y-%m-%d %H:%M:%S') }}{% else %}9999-12-31 23:59:59{% endif %}">
+                {{ user.first_noticed_at | format_datetime }}
+              </td>
+              <td>{{ user.current_ou_leaf or user.current_ou or 'N/A' }}</td>
+              <td>
+                {% if is_superadmin %}
+                <form method="POST" action="{{ url_for('admin.confirm_ou_move') }}" style="display: inline;">
+                  <input type="hidden" name="capid" value="{{ user.capid }}">
+                  <button type="submit" class="btn btn-confirm" style="padding: 6px 12px; font-size: 0.85em;">Confirm Move</button>
+                </form>
+                {% else %}
+                <span style="color: var(--text-muted); font-size: 0.85em;">Super-Admin only</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </form>
+      {% endif %}
+
+      {% if not inactive_users and not pending_moves %}
+      <div style="padding: 40px; text-align: center; background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow);">
+        <p style="color: var(--text-muted); font-size: 1.1em;">No users to display.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Global Footer -->
+  <footer style="
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0a0a0a;
+    border-top: 1px solid #404040;
+    padding: 20px 0;
+    width: 100%;
+    text-align: center;
+    color: white;
+    z-index: 1000;
+  ">
+    <div style="font-size: 0.75em; margin-bottom: 3px;">
+      CAPWATCH Google Workspace Dashboard
+    </div>
+    <div style="font-size: 0.65em; color: #d0d0d0;">
+      by Maj Jayson Hansen (621633)
+    </div>
+  </footer>
+
+  <script>
+    // Theme Toggle Functionality
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    // Load saved theme on page load
+    function loadTheme() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+
+    // Toggle all checkboxes in inactive section
+    function toggleAllInactive(checked) {
+      const inactiveForm = document.getElementById('inactive-form');
+      if (inactiveForm) {
+        // Find the table within this form, then find checkboxes in tbody only (exclude header)
+        const table = inactiveForm.querySelector('table');
+        if (table) {
+          const tbody = table.querySelector('tbody');
+          if (tbody) {
+            const checkboxes = tbody.querySelectorAll('input[type="checkbox"][name="capid"]');
+            checkboxes.forEach(cb => cb.checked = checked);
+            updateButtons();
+          }
+        }
+      }
+    }
+
+    // Toggle all checkboxes in pending section
+    function toggleAllPending(checked) {
+      const pendingForm = document.getElementById('pending-form');
+      if (pendingForm) {
+        // Find the table within this form, then find checkboxes in tbody only (exclude header)
+        const table = pendingForm.querySelector('table');
+        if (table) {
+          const tbody = table.querySelector('tbody');
+          if (tbody) {
+            const checkboxes = tbody.querySelectorAll('input[type="checkbox"][name="capid"]');
+            checkboxes.forEach(cb => cb.checked = checked);
+            updateButtons();
+          }
+        }
+      }
+    }
+
+    // Update button visibility based on selections
+    function updateButtons() {
+      // Only check checkboxes within their respective forms - be very explicit
+      const inactiveForm = document.getElementById('inactive-form');
+      const pendingForm = document.getElementById('pending-form');
+      
+      // Get checkboxes only from the inactive form (if it exists)
+      let inactiveCheckboxes = [];
+      if (inactiveForm) {
+        const allInactiveCheckboxes = inactiveForm.querySelectorAll('input[type="checkbox"][name="capid"]');
+        inactiveCheckboxes = Array.from(allInactiveCheckboxes).filter(cb => cb.checked);
+      }
+      
+      // Get checkboxes only from the pending form (if it exists)
+      let pendingCheckboxes = [];
+      if (pendingForm) {
+        const allPendingCheckboxes = pendingForm.querySelectorAll('input[type="checkbox"][name="capid"]');
+        pendingCheckboxes = Array.from(allPendingCheckboxes).filter(cb => cb.checked);
+      }
+      
+      // Update undo button (ONLY for inactive users - not pending moves)
+      // Only if user is superadmin (buttons may not exist for other admins)
+      const undoForm = document.getElementById('undo-form');
+      const undoBtn = document.getElementById('undo-move-btn');
+      
+      if (undoForm && undoBtn) {
+        // Remove existing hidden inputs
+        const existingUndoInputs = undoForm.querySelectorAll('input[type="hidden"][name="capid"]');
+        existingUndoInputs.forEach(input => input.remove());
+        
+        // Only show undo button if inactive users are selected (and NOT pending moves)
+        if (inactiveCheckboxes.length > 0 && pendingCheckboxes.length === 0) {
+          undoBtn.style.display = 'inline-block';
+          undoBtn.textContent = 'Undo Move (' + inactiveCheckboxes.length + ' Selected)';
+          // Add hidden inputs for selected CAPIDs
+          inactiveCheckboxes.forEach(cb => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'capid';
+            input.value = cb.value;
+            undoForm.appendChild(input);
+          });
+        } else {
+          undoBtn.style.display = 'none';
+        }
+      }
+      
+      // Update confirm button (ONLY for pending moves - not inactive users)
+      // Only if user is superadmin (buttons may not exist for other admins)
+      const confirmForm = document.getElementById('confirm-form');
+      const confirmBtn = document.getElementById('confirm-move-btn');
+      
+      if (confirmForm && confirmBtn) {
+        // Remove existing hidden inputs
+        const existingConfirmInputs = confirmForm.querySelectorAll('input[type="hidden"][name="capid"]');
+        existingConfirmInputs.forEach(input => input.remove());
+        
+        // Only show confirm button if pending moves are selected (regardless of inactive selections)
+        if (pendingCheckboxes.length > 0) {
+          confirmBtn.style.display = 'inline-block';
+          confirmBtn.textContent = 'Confirm Move (' + pendingCheckboxes.length + ' Selected)';
+          // Add hidden inputs for selected CAPIDs
+          pendingCheckboxes.forEach(cb => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'capid';
+            input.value = cb.value;
+            confirmForm.appendChild(input);
+          });
+        } else {
+          confirmBtn.style.display = 'none';
+        }
+      }
+      
+      // Update "Mark as Deceased" and "Mark as Retired" buttons
+      // Only show if EXACTLY 1 inactive user is selected AND they are in regular "Inactive" OU (not Deceased/Retired)
+      const deceasedForm = document.getElementById('deceased-form');
+      const deceasedBtn = document.getElementById('mark-deceased-btn');
+      const retiredForm = document.getElementById('retired-form');
+      const retiredBtn = document.getElementById('mark-retired-btn');
+      
+      if (deceasedForm && deceasedBtn && retiredForm && retiredBtn) {
+        // Clear existing hidden inputs
+        deceasedForm.querySelectorAll('input[type="hidden"][name="capid"]').forEach(input => input.remove());
+        retiredForm.querySelectorAll('input[type="hidden"][name="capid"]').forEach(input => input.remove());
+        
+        // Only show if exactly 1 inactive user selected, no pending selected, and user is in regular "Inactive" OU
+        if (inactiveCheckboxes.length === 1 && pendingCheckboxes.length === 0) {
+          const checkbox = inactiveCheckboxes[0];
+          const ouLeaf = checkbox.getAttribute('data-ou-leaf');
+          
+          // Only show buttons if user is in regular "Inactive" OU (not Deceased or Retired)
+          if (ouLeaf === 'Inactive') {
+            deceasedBtn.style.display = 'inline-block';
+            retiredBtn.style.display = 'inline-block';
+            
+            // Add hidden input with CAPID to each form
+            const capid = checkbox.value;
+            
+            const deceasedInput = document.createElement('input');
+            deceasedInput.type = 'hidden';
+            deceasedInput.name = 'capid';
+            deceasedInput.value = capid;
+            deceasedForm.appendChild(deceasedInput);
+            
+            const retiredInput = document.createElement('input');
+            retiredInput.type = 'hidden';
+            retiredInput.name = 'capid';
+            retiredInput.value = capid;
+            retiredForm.appendChild(retiredInput);
+          } else {
+            deceasedBtn.style.display = 'none';
+            retiredBtn.style.display = 'none';
+          }
+        } else {
+          deceasedBtn.style.display = 'none';
+          retiredBtn.style.display = 'none';
+        }
+      }
+    }
+
+    // Table sorting functionality
+    let sortState = {
+      inactive: { column: null, order: 'asc' },
+      pending: { column: null, order: 'asc' }
+    };
+
+    function sortTable(tableType, column) {
+      const formId = tableType === 'inactive' ? 'inactive-form' : 'pending-form';
+      const form = document.getElementById(formId);
+      if (!form) return;
+
+      const table = form.querySelector('table');
+      if (!table) return;
+
+      const tbody = table.querySelector('tbody');
+      if (!tbody) return;
+
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      
+      // Get current sort state
+      const currentState = sortState[tableType];
+      const isAsc = currentState.column === column && currentState.order === 'asc';
+      const newOrder = isAsc ? 'desc' : 'asc';
+
+      // Update sort state
+      sortState[tableType] = { column: column, order: newOrder };
+
+      // Determine column index based on table type
+      let colIndex;
+      if (column === 'capid') colIndex = 1;
+      else if (column === 'reason') colIndex = 4;
+      else if (column === 'moved_at') colIndex = 5; // For inactive table
+      else if (column === 'first_noticed_at') colIndex = 5; // For pending table
+      else return;
+
+      // Sort rows
+      rows.sort((a, b) => {
+        const aCell = a.cells[colIndex];
+        const bCell = b.cells[colIndex];
+        
+        if (!aCell || !bCell) return 0;
+
+        const aValue = aCell.getAttribute('data-sort-value') || aCell.textContent.trim();
+        const bValue = bCell.getAttribute('data-sort-value') || bCell.textContent.trim();
+
+        let comparison = 0;
+        
+        if (column === 'capid') {
+          // Numeric sort for CAPID
+          const aNum = parseInt(aValue) || 0;
+          const bNum = parseInt(bValue) || 0;
+          comparison = aNum - bNum;
+        } else if (column === 'moved_at') {
+          // Date/time sort
+          const aDate = new Date(aValue.replace(' ', 'T'));
+          const bDate = new Date(bValue.replace(' ', 'T'));
+          comparison = aDate - bDate;
+        } else {
+          // String sort for reason
+          comparison = aValue.localeCompare(bValue);
+        }
+
+        return newOrder === 'asc' ? comparison : -comparison;
+      });
+
+      // Clear and re-append sorted rows
+      tbody.innerHTML = '';
+      rows.forEach(row => tbody.appendChild(row));
+
+      // Update sort indicators
+      updateSortIndicators(tableType, column, newOrder);
+    }
+
+    function updateSortIndicators(tableType, activeColumn, order) {
+      const formId = tableType === 'inactive' ? 'inactive-form' : 'pending-form';
+      const form = document.getElementById(formId);
+      if (!form) return;
+
+      const table = form.querySelector('table');
+      if (!table) return;
+
+      const headers = table.querySelectorAll('th.sortable');
+      headers.forEach(header => {
+        header.classList.remove('sort-asc', 'sort-desc');
+        
+        // Determine which column this header is for
+        const headerText = header.textContent.trim();
+        let headerColumn = null;
+        if (headerText.includes('CAPID')) headerColumn = 'capid';
+        else if (headerText.includes('Reason')) headerColumn = 'reason';
+        else if (headerText.includes('Moved At')) headerColumn = 'moved_at';
+
+        if (headerColumn === activeColumn) {
+          header.classList.add(order === 'asc' ? 'sort-asc' : 'sort-desc');
+        }
+      });
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadTheme();
+      updateButtons();
+    });
+
+    // Modal dialog functionality
+    function showModal(title, message, options = {}) {
+      const overlay = document.getElementById('modal-overlay');
+      const modalTitle = document.getElementById('modal-title');
+      const modalMessage = document.getElementById('modal-message');
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+      
+      modalTitle.textContent = title;
+      modalMessage.textContent = message;
+      
+      if (options.confirmText) {
+        confirmBtn.textContent = options.confirmText;
+      } else {
+        confirmBtn.textContent = 'OK';
+      }
+      
+      if (options.cancelText) {
+        cancelBtn.textContent = options.cancelText;
+      } else {
+        cancelBtn.textContent = 'Cancel';
+      }
+      
+      confirmBtn.onclick = () => {
+        overlay.classList.remove('show');
+        if (options.onConfirm) options.onConfirm();
+      };
+      
+      cancelBtn.onclick = () => {
+        overlay.classList.remove('show');
+        if (options.onCancel) options.onCancel();
+      };
+      
+      overlay.classList.add('show');
+    }
+
+    // Intercept form submissions to show confirmation modals
+    document.addEventListener('DOMContentLoaded', function() {
+      // Mark as Deceased confirmation
+      const deceasedForm = document.getElementById('deceased-form');
+      if (deceasedForm) {
+        deceasedForm.onsubmit = function(e) {
+          e.preventDefault();
+          const capid = this.querySelector('input[name="capid"]').value;
+          showModal(
+            'Mark as Deceased',
+            `Are you sure you want to mark CAPID ${capid} as Deceased?\n\nThis will:\n• Move the account to the Deceased OU\n• Suspend the Google Workspace account\n• Account will be kept for historical purposes only`,
+            {
+              confirm: true,
+              confirmText: 'Mark as Deceased',
+              cancelText: 'Cancel',
+              onConfirm: () => {
+                deceasedForm.submit();
+              }
+            }
+          );
+          return false;
+        };
+      }
+      
+      // Mark as Retired confirmation
+      const retiredForm = document.getElementById('retired-form');
+      if (retiredForm) {
+        retiredForm.onsubmit = function(e) {
+          e.preventDefault();
+          const capid = this.querySelector('input[name="capid"]').value;
+          showModal(
+            'Mark as Retired',
+            `Are you sure you want to mark CAPID ${capid} as Retired?\n\nThis will:\n• Move the account to the Retired OU\n• Suspend the Google Workspace account\n• Account will be kept for historical purposes only`,
+            {
+              confirm: true,
+              confirmText: 'Mark as Retired',
+              cancelText: 'Cancel',
+              onConfirm: () => {
+                retiredForm.submit();
+              }
+            }
+          );
+          return false;
+        };
+      }
+      
+      // Undo Move confirmation (scary warning for Deceased/Retired)
+      const undoForm = document.getElementById('undo-form');
+      if (undoForm) {
+        undoForm.onsubmit = function(e) {
+          // Check if any selected users are in Deceased or Retired OUs
+          const inactiveForm = document.getElementById('inactive-form');
+          if (inactiveForm) {
+            const checkedBoxes = inactiveForm.querySelectorAll('input[type="checkbox"][name="capid"]:checked');
+            let hasDeceasedOrRetired = false;
+            checkedBoxes.forEach(cb => {
+              const ouLeaf = cb.getAttribute('data-ou-leaf');
+              if (ouLeaf === 'Deceased' || ouLeaf === 'Retired') {
+                hasDeceasedOrRetired = true;
+              }
+            });
+            
+            if (hasDeceasedOrRetired) {
+              e.preventDefault();
+              showModal(
+                '⚠️ WARNING: Undoing Deceased/Retired Status',
+                `You are about to undo the move for user(s) marked as Deceased or Retired.\n\n⚠️ This is a SENSITIVE operation.\n\nThis will:\n• Move them back to the regular Inactive OU\n• UNSUSPEND their Google Workspace account\n• They will NOT be moved to active status automatically\n\nAre you absolutely sure you want to proceed?`,
+                {
+                  confirm: true,
+                  confirmText: 'Yes, Undo Status',
+                  cancelText: 'Cancel',
+                  onConfirm: () => {
+                    undoForm.submit();
+                  }
+                }
+              );
+              return false;
+            }
+          }
+        };
+      }
+    });
+  </script>
+
+  <!-- Modal HTML -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-title" id="modal-title">Confirmation</div>
+      <div class="modal-message" id="modal-message">Are you sure?</div>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-cancel" id="modal-cancel-btn">Cancel</button>
+        <button class="modal-btn modal-btn-confirm" id="modal-confirm-btn">OK</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

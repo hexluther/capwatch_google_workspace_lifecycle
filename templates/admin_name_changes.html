@@ -1,0 +1,695 @@
+{# templates/admin_name_changes.html #}
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Name Change History - CAPWATCH Google Workspace</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info span {
+      color: var(--text-color);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.9em;
+      margin: 8px 0 0 0;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--primary-color);
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .btn-red {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-red:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    .btn-create-alias {
+      padding: 8px 16px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85em;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .btn-create-alias:hover {
+      background: var(--primary-dark);
+      transform: scale(1.05);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 24px;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    thead {
+      background: var(--secondary-color);
+    }
+
+    th {
+      padding: 16px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-color);
+      border-bottom: 2px solid var(--border-color);
+      font-size: 0.9em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-color);
+      font-size: 0.9em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr {
+      transition: var(--transition);
+    }
+
+    tbody tr:hover {
+      background: var(--secondary-color);
+    }
+
+    .capid {
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      color: var(--primary-light);
+      font-size: 1em;
+    }
+
+    [data-theme="dark"] .capid {
+      color: #818cf8;
+    }
+
+    .email {
+      font-family: 'Courier New', monospace;
+      color: var(--text-muted);
+      font-size: 0.85em;
+    }
+
+    .name-old {
+      color: var(--accent-color);
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .name-new {
+      color: var(--success-color);
+      font-weight: 600;
+    }
+
+    .timestamp {
+      font-size: 0.85em;
+      color: var(--text-muted);
+    }
+
+    .action-type {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75em;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .action-type.action-detection_logged_in_user {
+      background: var(--warning-color);
+      color: white;
+    }
+
+    .action-type.action-automatic_name_change_fix {
+      background: var(--success-color);
+      color: white;
+    }
+
+    .action-type.action-manual_alias_created {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .action-type.action-name_change_cleanup_manual {
+      background: var(--warning-color);
+      color: white;
+    }
+
+    .status-completed {
+      color: var(--success-color);
+      font-weight: bold;
+    }
+
+    .status-pending {
+      color: var(--warning-color);
+      font-weight: bold;
+    }
+
+    .reason {
+      font-size: 0.85em;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .details-list {
+      font-size: 0.75em;
+      color: var(--text-muted);
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+      list-style-type: none;
+    }
+
+    .details-list li {
+      margin: 4px 0;
+    }
+
+    .details-list li:before {
+      content: "✓ ";
+      color: var(--success-color);
+      font-weight: bold;
+      margin-right: 6px;
+    }
+
+    [data-theme="dark"] .details-list li:before {
+      color: #34d399;
+    }
+
+    .no-logs {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+
+    .no-logs p {
+      font-size: 1.2em;
+      margin-bottom: 12px;
+      color: var(--text-color);
+    }
+
+    .no-logs small {
+      font-size: 0.9em;
+      color: var(--text-muted);
+    }
+    
+    /* Custom Modal Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      backdrop-filter: blur(4px);
+    }
+    
+    .modal-overlay.show {
+      display: flex;
+    }
+    
+    .modal-dialog {
+      background: var(--card-bg);
+      padding: 32px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-hover);
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+      color: var(--text-color);
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .modal-dialog .modal-title {
+      font-size: 1.3em;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+    
+    .modal-dialog .modal-message {
+      margin-bottom: 24px;
+      line-height: 1.6;
+      color: var(--text-color);
+      white-space: pre-line;
+    }
+    
+    .modal-dialog .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    
+    .modal-dialog .modal-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 100px;
+    }
+    
+    .modal-dialog .modal-btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+    
+    .modal-dialog .modal-btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+    
+    .modal-dialog .modal-btn-secondary {
+      background: var(--text-muted);
+      color: white;
+    }
+    
+    .modal-dialog .modal-btn-secondary:hover {
+      background: var(--text-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>CAPWATCH Google Workspace Dashboard</h1>
+    <div class="user-info">
+      <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+      <span>{{ current_user.email }}</span>
+      <span class="role-badge">{{ user_role }}</span>
+      <a href="{{ url_for('auth.logout') }}" class="btn btn-red" style="margin-left: 16px; min-width: auto; padding: 8px 16px; font-size: 0.85em;">
+        Log Out
+      </a>
+    </div>
+  </div>
+
+  <div class="content">
+    <h1>Name Change History <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ count }} change{{ 's' if count != 1 else '' }})</span></h1>
+    <p style="color: var(--text-muted); margin: 8px 0 24px 0; font-size: 0.95em;">
+      Name changes detected in CAPWATCH. Never-logged-in users are auto-fixed. Logged-in users require manual alias creation.
+    </p>
+
+    <div class="toolbar">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Admin Dashboard</a>
+    </div>
+
+    {% if name_changes %}
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>CAPID</th>
+          <th>Name Change</th>
+          <th>Email & Status</th>
+          <th>Type</th>
+          <th>Reason</th>
+          <th>Action Required</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for change in name_changes %}
+        <tr>
+          <td class="timestamp">{{ change.timestamp | format_datetime }}</td>
+          <td class="capid">{{ change.capid }}</td>
+          <td>
+            <span class="name-old">{{ change.old_first_name }} {{ change.old_last_name }}</span>
+            →
+            <span class="name-new">{{ change.new_first_name }} {{ change.new_last_name }}</span>
+          </td>
+          <td>
+            <div>
+              <strong style="font-size: 0.8em; color: var(--text-muted);">Old:</strong> <span class="email">{{ change.old_email }}</span>
+            </div>
+            <div style="margin-top: 4px;">
+              <strong style="font-size: 0.8em; color: var(--text-muted);">New:</strong> 
+              <span class="email">
+                {% if change.new_alias %}
+                  {{ change.new_alias }}
+                {% else %}
+                  {{ change.expected_new_username or change.expected_new_alias }}@{{ workspace_domain }}
+                {% endif %}
+              </span>
+            </div>
+            {% if change.details %}
+            <ul class="details-list">
+              {% if change.details.capid_cleared %}
+              <li>CAPID cleared</li>
+              {% endif %}
+              {% if change.details.workspace_account_suspended %}
+              <li>Account suspended</li>
+              {% elif change.details.workspace_account_deleted %}
+              <li>Account deleted</li>
+              {% endif %}
+              {% if change.details.pending_members_removed %}
+              <li>Removed from pending</li>
+              {% endif %}
+              {% if change.details.will_reprovision or change.details.will_reprovision_on_next_sync %}
+              <li>Will reprovision</li>
+              {% endif %}
+              {% if change.details.alias_created %}
+              <li>Alias created</li>
+              {% endif %}
+            </ul>
+            {% endif %}
+          </td>
+          <td>
+            <span class="action-type action-{{ change.action }}">
+              {% if change.action == 'detection_logged_in_user' %}
+                DETECTED
+              {% elif change.action == 'automatic_name_change_fix' %}
+                AUTO-FIXED
+              {% elif change.action == 'manual_alias_created' %}
+                ALIAS CREATED
+              {% else %}
+                {{ 'AUTO' if change.action and ('automatic' in change.action) else 'MANUAL' }}
+              {% endif %}
+            </span>
+            <div style="margin-top: 6px; font-size: 0.75em; color: var(--text-muted);">
+              by {{ change.performed_by }}
+            </div>
+          </td>
+          <td class="reason">{{ change.reason }}</td>
+          <td style="text-align: center;">
+            {% if change.requires_manual_action %}
+              <form id="alias-form-{{ change.capid }}" method="POST" action="{{ url_for('admin_name_changes.create_alias_for_logged_in_user', capid=change.capid) }}" style="margin: 0;">
+                <button type="button" class="btn-create-alias" 
+                        onclick="confirmCreateAlias('{{ change.capid }}', '{{ change.expected_new_alias }}', '{{ change.new_last_name }}')">
+                  Create Alias & Update
+                </button>
+              </form>
+            {% elif change.action == 'automatic_name_change_fix' %}
+              <span class="status-completed">✓ Auto-Fixed</span>
+              <div style="font-size: 0.75em; color: var(--text-muted); margin-top: 4px;">Will reprovision</div>
+            {% elif change.action == 'manual_alias_created' %}
+              <span class="status-completed">✓ Completed</span>
+              <div style="font-size: 0.75em; color: var(--text-muted); margin-top: 4px;">
+                {% if change.new_alias %}
+                  Alias: {{ change.new_alias }}
+                {% endif %}
+              </div>
+            {% else %}
+              <span style="color: var(--text-muted); font-size: 0.85em;">N/A</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="no-logs">
+      <p>✓ No name changes detected yet</p>
+      <small>The system automatically detects and fixes name changes for never-logged-in accounts after each CAPWATCH sync.</small>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script>
+  const workspaceDomain = {{ workspace_domain|tojson }};
+
+  // Load saved theme on page load
+  function loadTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }
+
+  // Initialize on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    loadTheme();
+  });
+  
+  // Confirm Create Alias
+  function confirmCreateAlias(capid, newAlias, newLastName) {
+    showModal(
+      'Create Alias for CAPID ' + capid,
+      'Create alias for this member?\n\nThis will:\n• Create new alias: ' + newAlias + '@' + workspaceDomain + '\n• Update familyName to: ' + newLastName + '\n• Set new alias as primary send-as\n• Keep old email as alias\n• Send email notification to member',
+      {
+        confirm: true,
+        confirmText: 'Create Alias',
+        cancelText: 'Cancel',
+        onConfirm: () => {
+          document.getElementById('alias-form-' + capid).submit();
+        }
+      }
+    );
+  }
+  
+  // Custom Modal Functions
+  function showModal(title, message, options = {}) {
+    const overlay = document.getElementById('modal-overlay');
+    const titleEl = document.getElementById('modal-title');
+    const messageEl = document.getElementById('modal-message');
+    const buttonsEl = document.getElementById('modal-buttons');
+    
+    titleEl.textContent = title;
+    messageEl.textContent = message;
+    buttonsEl.innerHTML = '';
+    
+    if (options.confirm) {
+      // Confirmation dialog
+      const confirmBtn = document.createElement('button');
+      confirmBtn.className = 'modal-btn modal-btn-primary';
+      confirmBtn.textContent = options.confirmText || 'Yes';
+      confirmBtn.onclick = () => {
+        overlay.classList.remove('show');
+        if (options.onConfirm) options.onConfirm();
+      };
+      buttonsEl.appendChild(confirmBtn);
+      
+      const cancelBtn = document.createElement('button');
+      cancelBtn.className = 'modal-btn modal-btn-secondary';
+      cancelBtn.textContent = options.cancelText || 'Cancel';
+      cancelBtn.onclick = () => {
+        overlay.classList.remove('show');
+        if (options.onCancel) options.onCancel();
+      };
+      buttonsEl.appendChild(cancelBtn);
+    } else {
+      // Alert dialog
+      const okBtn = document.createElement('button');
+      okBtn.className = 'modal-btn modal-btn-primary';
+      okBtn.textContent = 'OK';
+      okBtn.onclick = () => {
+        overlay.classList.remove('show');
+        if (options.onOk) options.onOk();
+      };
+      buttonsEl.appendChild(okBtn);
+    }
+    
+    overlay.classList.add('show');
+  }
+</script>
+
+<!-- Custom Modal Dialog -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-dialog">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-message" id="modal-message"></div>
+    <div class="modal-buttons" id="modal-buttons"></div>
+  </div>
+</div>
+
+</body>
+</html>

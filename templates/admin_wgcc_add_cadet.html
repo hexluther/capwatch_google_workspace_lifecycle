@@ -1,0 +1,756 @@
+{# templates/admin_wgcc_add_cadet.html #}
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>WGCC Add Cadet - CAPWATCH Google Workspace</title>
+  <style>
+    /* Light Theme Variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark Theme Variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 { margin: 0; font-size: 1.8em; font-weight: 600; letter-spacing: -0.5px; }
+
+    .user-info {
+      display: flex; align-items: center; font-size: 0.9em; gap: 12px;
+    }
+    .user-info img {
+      border-radius: 50%; width: 36px; height: 36px;
+      border: 2px solid var(--border-color); transition: var(--transition);
+    }
+    .user-info img:hover { border-color: var(--primary-color); transform: scale(1.05); }
+    .user-info .role-badge {
+      background: var(--primary-color); padding: 6px 12px; border-radius: 20px;
+      font-weight: 600; color: white; font-size: 0.8em;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    .content { padding: 32px; }
+
+    /* Toolbar / back button */
+    .toolbar {
+      margin-bottom: 28px;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 16px 24px; background: var(--card-bg);
+      border: 1px solid var(--border-color); border-radius: var(--radius);
+      text-decoration: none; color: var(--text-color);
+      font-size: 0.95em; font-weight: 600; transition: var(--transition);
+      min-width: 160px; text-align: center; box-shadow: var(--shadow);
+      cursor: pointer; position: relative; overflow: hidden;
+    }
+    .btn::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+    .btn:hover::before { left: 100%; }
+    .btn:hover {
+      background: var(--primary-color); color: white;
+      border-color: var(--primary-color); transform: translateY(-1px);
+      box-shadow: var(--shadow-hover); text-decoration: none;
+    }
+    .btn:active { transform: translateY(0); box-shadow: var(--shadow); }
+
+    .btn-back { background: var(--accent-color); color: white; border-color: var(--accent-color); }
+    .btn-back:hover { background: #c0392b; border-color: #c0392b; color: white; }
+
+    .btn-primary-action { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .btn-primary-action:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: white; }
+
+    .btn-success { background: var(--success-color); color: white; border-color: var(--success-color); }
+    .btn-success:hover { background: #059669; border-color: #059669; color: white; }
+
+    .btn-secondary { background: var(--text-muted); color: white; border-color: var(--text-muted); }
+    .btn-secondary:hover { background: var(--text-color); border-color: var(--text-color); color: white; }
+
+    /* Step wizard cards */
+    .step-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    .step-card.active { display: block; }
+
+    .step-header {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 20px; padding-bottom: 14px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .step-badge {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--primary-color); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.95em; flex-shrink: 0;
+    }
+    .step-title { font-size: 1.15em; font-weight: 600; color: var(--text-color); margin: 0; }
+
+    /* Search */
+    .search-row { display: flex; gap: 10px; }
+    .search-input {
+      flex: 1; padding: 12px 16px;
+      border: 1px solid var(--border-color); border-radius: var(--radius);
+      font-size: 15px; background: var(--card-bg); color: var(--text-color);
+      outline: none; transition: var(--transition);
+    }
+    .search-input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+
+    /* Results table */
+    table {
+      width: 100%; border-collapse: collapse;
+      background: var(--card-bg); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow);
+      margin-top: 20px;
+    }
+    th, td { border: 1px solid var(--border-color); padding: 12px; text-align: left; }
+    th {
+      background: var(--secondary-color); font-weight: 600;
+      color: var(--text-color); position: sticky; top: 0; z-index: 10;
+    }
+    tbody tr:nth-child(odd)  { background: rgba(99,102,241,0.06); }
+    tbody tr:nth-child(even) { background: rgba(139,92,246,0.06); }
+    [data-theme="dark"] tbody tr:nth-child(odd)  { background: rgba(99,102,241,0.15); }
+    [data-theme="dark"] tbody tr:nth-child(even) { background: rgba(139,92,246,0.15); }
+    tbody tr:hover td { background: rgba(99,102,241,0.12); }
+
+    .btn-select {
+      padding: 8px 16px; font-size: 13px; font-weight: 600;
+      background: var(--primary-color); color: white;
+      border: none; border-radius: 8px; cursor: pointer; transition: var(--transition);
+    }
+    .btn-select:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+    /* Cadet info card */
+    .info-card {
+      background: rgba(99,102,241,0.07);
+      border: 1px solid rgba(99,102,241,0.25);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+    }
+    [data-theme="dark"] .info-card { background: rgba(99,102,241,0.12); }
+    .info-row { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 12px; }
+    .info-item .label {
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 2px;
+    }
+    .info-item .value { font-size: 15px; font-weight: 600; color: var(--text-color); }
+
+    /* Alerts */
+    .alert {
+      padding: 14px 18px; border-radius: var(--radius);
+      margin-bottom: 16px; box-shadow: var(--shadow); font-size: 14px;
+    }
+    .alert-error   { background: #fee2e2; color: #991b1b; border-left: 4px solid var(--accent-color); }
+    .alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid var(--warning-color); }
+    .alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid var(--success-color); }
+    .alert-info    { background: #e0f2fe; color: #0c4a6e; border-left: 4px solid #38bdf8; }
+    [data-theme="dark"] .alert-error   { background: rgba(239,68,68,0.15);  color: #fca5a5; }
+    [data-theme="dark"] .alert-warning { background: rgba(245,158,11,0.15); color: #fcd34d; }
+    [data-theme="dark"] .alert-success { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+    [data-theme="dark"] .alert-info    { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+
+    /* Form fields */
+    .field-group { margin-bottom: 20px; }
+    .field-label {
+      display: block; font-weight: 600; margin-bottom: 8px;
+      font-size: 14px; color: var(--text-color);
+    }
+    .field-label .optional {
+      font-weight: 400; color: var(--text-muted); font-size: 12px; margin-left: 4px;
+    }
+    select, textarea {
+      width: 100%; padding: 12px 16px;
+      border: 1px solid var(--border-color); border-radius: var(--radius);
+      font-size: 14px; background: var(--card-bg); color: var(--text-color);
+      font-family: inherit; outline: none; transition: var(--transition);
+    }
+    select:focus, textarea:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+    textarea { resize: vertical; }
+
+    /* Parent email list */
+    .email-list { margin: 6px 0 0 0; padding: 0; list-style: none; }
+    .email-list li {
+      padding: 5px 0; font-size: 14px; color: var(--text-color);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .email-list li::before {
+      content: '✉'; color: var(--primary-color); font-size: 13px;
+    }
+
+    /* Action row */
+    .action-row {
+      display: flex; gap: 12px; align-items: center;
+      margin-top: 24px; flex-wrap: wrap;
+    }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner-icon {
+      width: 20px; height: 20px; border: 3px solid var(--border-color);
+      border-top-color: var(--primary-color); border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: none;
+      vertical-align: middle; margin-left: 8px;
+    }
+    .spinner-icon.active { display: inline-block; }
+
+    /* No-results message */
+    .no-results {
+      text-align: center; padding: 24px 0;
+      color: var(--text-muted); font-style: italic;
+    }
+
+    /* Theme toggle */
+    .theme-toggle {
+      position: fixed; top: 20px; right: 20px;
+      width: 50px; height: 50px; border-radius: 50%;
+      border: none; background: var(--card-bg);
+      box-shadow: var(--shadow); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: var(--transition); z-index: 1000; font-size: 24px;
+    }
+    .theme-toggle:hover { transform: scale(1.1); box-shadow: var(--shadow-hover); }
+    .theme-toggle::before { content: '☀️'; transition: var(--transition); }
+    [data-theme="dark"] .theme-toggle::before { content: '🌙'; }
+
+    /* Confirmation modal */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.65); display: none;
+      justify-content: center; align-items: center;
+      z-index: 10000; backdrop-filter: blur(4px);
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-dialog {
+      background: var(--card-bg); padding: 32px; border-radius: var(--radius);
+      box-shadow: var(--shadow-hover); max-width: 560px; width: 90%;
+      color: var(--text-color); animation: modalSlideIn 0.3s ease-out;
+    }
+    @keyframes modalSlideIn {
+      from { opacity:0; transform:translateY(-20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .modal-title { font-size: 1.25em; font-weight: 700; margin-bottom: 16px; }
+    .modal-summary { font-size: 14px; line-height: 1.7; margin-bottom: 20px; }
+    .modal-summary .row { display:flex; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+    .modal-summary .mkey { font-weight:600; min-width:140px; flex-shrink:0; }
+    .modal-summary .mval { color: var(--text-muted); word-break:break-all; }
+    .modal-warning {
+      background: #fef3c7; border-left: 4px solid var(--warning-color);
+      color: #92400e; padding: 12px 14px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 20px;
+    }
+    [data-theme="dark"] .modal-warning { background: rgba(245,158,11,0.15); color: #fcd34d; }
+    .modal-buttons { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; }
+    .modal-btn {
+      padding: 11px 22px; border: none; border-radius: var(--radius);
+      cursor: pointer; font-size: 14px; font-weight: 600; transition: var(--transition);
+    }
+    .modal-btn-confirm { background: var(--success-color); color: white; }
+    .modal-btn-confirm:hover { background: #059669; transform: translateY(-1px); }
+    .modal-btn-cancel  { background: var(--text-muted); color: white; }
+    .modal-btn-cancel:hover  { background: var(--text-color); transform: translateY(-1px); }
+
+    /* Step progress indicator */
+    .step-progress {
+      display: flex; gap: 0; margin-bottom: 28px; overflow: hidden;
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .step-progress-item {
+      flex: 1; padding: 10px 14px; text-align: center;
+      font-size: 12px; font-weight: 600; background: var(--secondary-color);
+      color: var(--text-muted); border-right: 1px solid var(--border-color);
+      transition: var(--transition);
+    }
+    .step-progress-item:last-child { border-right: none; }
+    .step-progress-item.active { background: var(--primary-color); color: white; }
+    .step-progress-item.done   { background: var(--success-color); color: white; }
+
+    @media (max-width: 768px) {
+      body { padding: 10px; }
+      .header { flex-direction: column; gap: 16px; text-align: center; }
+      .content { padding: 20px; }
+      .search-row { flex-direction: column; }
+      .action-row { flex-direction: column; align-items: stretch; }
+      .btn { min-width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width:auto;padding:10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard</a>
+      </div>
+
+      <h1 style="margin:0 0 6px 0;">WGCC Add Cadet</h1>
+      <p style="color:var(--text-muted);margin:0 0 28px 0;">
+        Search for a cadet in CAPWATCH, verify eligibility, then send their TOS invite and parent/guardian consent emails.
+        You may cancel at any point through Step 3 - <strong>no emails are sent until you confirm on Step 3.</strong>
+      </p>
+
+      <!-- Step progress bar -->
+      <div class="step-progress">
+        <div class="step-progress-item active" id="prog-1">1 · Search</div>
+        <div class="step-progress-item" id="prog-2">2 · Eligibility</div>
+        <div class="step-progress-item" id="prog-3">3 · Domain &amp; Note</div>
+        <div class="step-progress-item" id="prog-4">4 · Done</div>
+      </div>
+
+      <!-- Step 1: Search -->
+      <div class="step-card active" id="step-1">
+        <div class="step-header">
+          <div class="step-badge">1</div>
+          <h2 class="step-title">Search for Cadet</h2>
+        </div>
+        <div class="search-row">
+          <input type="text" class="search-input" id="search-input"
+                 placeholder="Search by name or CAPID..." autocomplete="off">
+          <button class="btn btn-primary-action" style="min-width:120px" onclick="doSearch()">
+            Search
+            <span class="spinner-icon" id="search-spinner"></span>
+          </button>
+        </div>
+        <div id="search-results"></div>
+        <div class="action-row" style="margin-top:20px;">
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back">Cancel - Return to Dashboard</a>
+        </div>
+      </div>
+
+      <!-- Step 2: Eligibility -->
+      <div class="step-card" id="step-2">
+        <div class="step-header">
+          <div class="step-badge">2</div>
+          <h2 class="step-title">Cadet Eligibility &amp; Details</h2>
+        </div>
+        <div id="validation-result">
+          <div class="alert alert-info">Checking eligibility...</div>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-secondary" onclick="goStep(1)"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Search</button>
+          <button class="btn btn-primary-action" id="btn-next-step3" onclick="goStep(3)" style="display:none;">
+            Continue to Domain Selection →
+          </button>
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back" style="margin-left:auto;">Cancel</a>
+        </div>
+      </div>
+
+      <!-- Step 3: Domain + Notes -->
+      <div class="step-card" id="step-3">
+        <div class="step-header">
+          <div class="step-badge">3</div>
+          <h2 class="step-title">Select Domain &amp; Optional Note</h2>
+        </div>
+        <div class="alert alert-warning" style="margin-bottom:20px;">
+          <strong>Last chance to cancel.</strong>
+          Clicking "Review &amp; Confirm" will show you a summary. Emails are only sent after you confirm on that screen.
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="domain-select">Workspace Domain</label>
+          <select id="domain-select">
+            <option value="">Loading domains...</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="notes-input">
+            Note to Cadet <span class="optional">(optional - appears in the TOS invite email sent to the cadet)</span>
+          </label>
+          <textarea id="notes-input" rows="3"
+            placeholder="e.g. Welcome! Please accept your Terms of Service at your earliest convenience."></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="parent-notes-input">
+            Note to Parent / Guardian <span class="optional">(optional - appears in the parental consent email)</span>
+          </label>
+          <textarea id="parent-notes-input" rows="3"
+            placeholder="e.g. Your cadet has shown exceptional dedication and we look forward to welcoming them to the CAPWATCH network."></textarea>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-secondary" onclick="goStep(2)"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back</button>
+          <button class="btn btn-success" onclick="showConfirmModal()">
+            Review &amp; Confirm →
+          </button>
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back" style="margin-left:auto;">Cancel</a>
+        </div>
+      </div>
+
+      <!-- Step 4: Done -->
+      <div class="step-card" id="step-4">
+        <div class="step-header">
+          <div class="step-badge" style="background:var(--success-color);">✓</div>
+          <h2 class="step-title">Emails Sent</h2>
+        </div>
+        <div id="submit-result"></div>
+        <div class="action-row" style="margin-top:16px;">
+          <button class="btn btn-secondary" onclick="location.reload()">Add Another Cadet</button>
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary-action"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Dashboard</a>
+        </div>
+      </div>
+
+      <!-- Confirmation modal (shown before emails are sent) -->
+      <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-dialog">
+          <div class="modal-title">Confirm - Send Emails</div>
+          <div class="modal-summary" id="confirm-summary"></div>
+          <div class="modal-warning">
+            <strong>This action cannot be undone.</strong>
+            Once you click "Send Now", the TOS invite and all parental consent emails will be dispatched immediately.
+          </div>
+          <div class="modal-buttons">
+            <button class="modal-btn modal-btn-cancel" onclick="closeConfirmModal()"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Go Back</button>
+            <button class="modal-btn modal-btn-confirm" onclick="doSubmit()">
+              Send Now
+              <span class="spinner-icon" id="submit-spinner"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.content -->
+  </div><!-- /.container -->
+
+  <script>
+    let selectedCadet  = null;
+    let validatedInfo  = null;
+
+    // ---- Theme ----
+    function toggleTheme() {
+      const t = document.documentElement.getAttribute('data-theme');
+      const n = t === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', n);
+      localStorage.setItem('theme', n);
+    }
+    (function(){ const s = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-theme', s); })();
+
+    // ---- Step navigation ----
+    const progLabels = ['1 · Search', '2 · Eligibility', '3 · Domain & Note', '4 · Done'];
+    function goStep(n) {
+      document.querySelectorAll('.step-card').forEach(s => s.classList.remove('active'));
+      document.getElementById('step-' + n).classList.add('active');
+      [1,2,3,4].forEach(i => {
+        const el = document.getElementById('prog-' + i);
+        el.classList.remove('active','done');
+        if (i < n)  el.classList.add('done');
+        if (i === n) el.classList.add('active');
+      });
+      if (n === 3) loadDomains();
+    }
+
+    // ---- Step 1: Search ----
+    document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+    function doSearch() {
+      const q = document.getElementById('search-input').value.trim();
+      const sp = document.getElementById('search-spinner');
+      sp.classList.add('active');
+      fetch('{{ url_for("admin.wgcc_add_cadet_search") }}', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ q })
+      })
+      .then(r => r.json())
+      .then(d => { sp.classList.remove('active'); renderResults(d.results || []); })
+      .catch(() => {
+        sp.classList.remove('active');
+        document.getElementById('search-results').innerHTML =
+          '<div class="alert alert-error" style="margin-top:16px;">Search request failed. Please try again.</div>';
+      });
+    }
+
+    function renderResults(results) {
+      const c = document.getElementById('search-results');
+      if (!results.length) {
+        c.innerHTML = '<p class="no-results">No cadets found matching your search.</p>';
+        return;
+      }
+      let html = '<table><thead><tr><th>CAPID</th><th>Rank</th><th>Name</th><th>Unit</th><th></th></tr></thead><tbody>';
+      results.forEach(r => {
+        html += `<tr>
+          <td>${esc(r.CAPID)}</td>
+          <td>${esc(r.Rank||'-')}</td>
+          <td>${esc(r.NameFirst||'')} ${esc(r.NameLast||'')}</td>
+          <td>${esc(r.Unit||'-')}</td>
+          <td><button class="btn-select" onclick='selectCadet(${JSON.stringify(r).replace(/'/g,"&#39;")})'>Select</button></td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      c.innerHTML = html;
+    }
+
+    function selectCadet(cadet) {
+      selectedCadet = cadet;
+      document.getElementById('validation-result').innerHTML =
+        '<div class="alert alert-info">Checking eligibility...</div>';
+      document.getElementById('btn-next-step3').style.display = 'none';
+      goStep(2);
+      validateCadet(cadet.CAPID);
+    }
+
+    // ---- Step 2: Validate ----
+    function validateCadet(capid) {
+      fetch('{{ url_for("admin.wgcc_add_cadet_validate") }}', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ capid })
+      })
+      .then(r => r.json())
+      .then(data => {
+        const c = document.getElementById('validation-result');
+        if (!data.ok) {
+          c.innerHTML = `<div class="alert alert-error"><strong>Cannot proceed:</strong> ${esc(data.error)}</div>`;
+          return;
+        }
+        validatedInfo = data;
+        const m = data.member;
+        const parentList  = data.parent_emails.map(e => `<li>${esc(e)}</li>`).join('');
+        const cadetEmails = data.cadet_emails.length
+          ? data.cadet_emails.map(e => `<li>${esc(e)}</li>`).join('')
+          : '<li style="color:var(--text-muted);font-style:italic;">None on file</li>';
+        c.innerHTML = `
+          <div class="info-card">
+            <div class="info-row">
+              <div class="info-item"><div class="label">CAPID</div><div class="value">${esc(m.CAPID)}</div></div>
+              <div class="info-item"><div class="label">Rank</div><div class="value">${esc(m.Rank||'-')}</div></div>
+              <div class="info-item"><div class="label">Name</div><div class="value">${esc(m.NameFirst)} ${esc(m.NameLast)}</div></div>
+              <div class="info-item"><div class="label">Unit</div><div class="value">${esc(m.Unit||'-')}</div></div>
+            </div>
+            <div class="info-row" style="margin-top:8px;">
+              <div class="info-item" style="min-width:200px;">
+                <div class="label">Cadet Contact Email(s)</div>
+                <ul class="email-list">${cadetEmails}</ul>
+              </div>
+              <div class="info-item" style="min-width:200px;">
+                <div class="label">Parent / Guardian Email(s)</div>
+                <ul class="email-list">${parentList}</ul>
+              </div>
+            </div>
+          </div>
+          <div class="alert alert-success">
+            <strong>Eligible.</strong> Consent will be sent to all parent/guardian emails listed above.
+            The first parent to complete the form invalidates all other consent links.
+          </div>`;
+        document.getElementById('btn-next-step3').style.display = 'inline-flex';
+      })
+      .catch(() => {
+        document.getElementById('validation-result').innerHTML =
+          '<div class="alert alert-error">Validation request failed.</div>';
+      });
+    }
+
+    // ---- Step 3: Load domains ----
+    let domainsLoaded = false;
+    function loadDomains() {
+      if (domainsLoaded) return;
+      fetch('{{ url_for("admin.wgcc_add_cadet_domains") }}')
+      .then(r => r.json())
+      .then(data => {
+        domainsLoaded = true;
+        const sel = document.getElementById('domain-select');
+        const domains = data.domains || [];
+        if (!domains.length) {
+          sel.innerHTML = '<option value="">No domains available</option>';
+          return;
+        }
+        sel.innerHTML = domains.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+      })
+      .catch(() => {
+        document.getElementById('domain-select').innerHTML =
+          '<option value="">Failed to load domains</option>';
+      });
+    }
+
+    // ---- Confirmation modal ----
+    function showConfirmModal() {
+      const domain = document.getElementById('domain-select').value.trim();
+      if (!domain) { alert('Please select a domain before continuing.'); return; }
+      if (!selectedCadet || !validatedInfo) {
+        alert('Cadet data is missing. Please go back and re-select.'); return;
+      }
+
+      const m = validatedInfo.member;
+      const cadetName = `${esc(m.NameFirst)} ${esc(m.NameLast)}`;
+      const notes = document.getElementById('notes-input').value.trim();
+      const parentNotes = document.getElementById('parent-notes-input').value.trim();
+      const parentList = (validatedInfo.parent_emails || []).map(e =>
+        `<div class="row"><span class="mkey"></span><span class="mval">${esc(e)}</span></div>`
+      ).join('');
+      const cadetEmailList = (validatedInfo.cadet_emails || []).map(e =>
+        `<div class="row"><span class="mkey"></span><span class="mval">${esc(e)}</span></div>`
+      ).join('') || '<div class="row"><span class="mkey"></span><span class="mval" style="font-style:italic;color:var(--text-muted);">None on file</span></div>';
+
+      document.getElementById('confirm-summary').innerHTML = `
+        <div class="row"><span class="mkey">Cadet</span><span class="mval">${cadetName} (CAPID ${esc(m.CAPID)})</span></div>
+        <div class="row"><span class="mkey">Domain</span><span class="mval">${esc(domain)}</span></div>
+        <div style="margin-bottom:8px;">
+          <div class="row"><span class="mkey">TOS invite to</span></div>
+          ${cadetEmailList}
+        </div>
+        <div style="margin-bottom:8px;">
+          <div class="row"><span class="mkey">Parent consent to</span></div>
+          ${parentList || '<div class="row"><span class="mkey"></span><span class="mval" style="font-style:italic;color:var(--text-muted);">N/A (cadet is under 13)</span></div>'}
+        </div>
+        ${notes       ? `<div class="row"><span class="mkey">Note to cadet</span><span class="mval">${esc(notes)}</span></div>` : ''}
+        ${parentNotes ? `<div class="row"><span class="mkey">Note to parent</span><span class="mval">${esc(parentNotes)}</span></div>` : ''}
+      `;
+      document.getElementById('confirm-modal').classList.add('show');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.remove('show');
+    }
+
+    // Close modal on overlay click (outside dialog)
+    document.getElementById('confirm-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeConfirmModal();
+    });
+
+    // ---- Step 4: Submit (only called from confirmed modal) ----
+    function doSubmit() {
+      const domain       = document.getElementById('domain-select').value.trim();
+      const notes        = document.getElementById('notes-input').value.trim();
+      const parentNotes  = document.getElementById('parent-notes-input').value.trim();
+      const sp = document.getElementById('submit-spinner');
+      closeConfirmModal();
+      sp.classList.add('active');
+      fetch('{{ url_for("admin.wgcc_add_cadet_submit") }}', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ capid: selectedCadet.CAPID, selected_domain: domain, notes, parent_notes: parentNotes })
+      })
+      .then(r => r.json())
+      .then(data => {
+        sp.classList.remove('active');
+        const c = document.getElementById('submit-result');
+        if (!data.ok) {
+          c.innerHTML = `<div class="alert alert-error"><strong>Error:</strong> ${esc(data.error)}</div>`;
+        } else {
+          const parentList = (data.parent_emails || []).map(e => `<li>${esc(e)}</li>`).join('');
+          c.innerHTML = `
+            <div class="alert alert-success" style="margin-bottom:20px;">
+              All emails dispatched successfully.
+            </div>
+            <div class="info-card">
+              <div class="info-row">
+                <div class="info-item">
+                  <div class="label">Cadet TOS Invite Sent To</div>
+                  <div class="value">${esc(data.cadet_email)}</div>
+                </div>
+              </div>
+              <div style="margin-top:10px;">
+                <div class="label">Parental Consent Sent To</div>
+                <ul class="email-list" style="margin-top:6px;">${parentList}</ul>
+              </div>
+            </div>`;
+        }
+        goStep(4);
+      })
+      .catch(() => {
+        document.getElementById('submit-spinner').classList.remove('active');
+        document.getElementById('submit-result').innerHTML =
+          '<div class="alert alert-error">Submission failed. Please try again.</div>';
+        goStep(4);
+      });
+    }
+
+    // ---- Utility ----
+    function esc(s) {
+      if (s == null) return '';
+      return String(s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,953 @@
+{# templates/admin_unmatched.html #}
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Unmatched Members</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    .btn-confirm {
+      background: var(--success-color);
+      color: white;
+      border-color: var(--success-color);
+    }
+
+    .btn-confirm:hover {
+      background: #059669;
+      border-color: #059669;
+      color: white;
+    }
+
+    .btn-select {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .btn-select:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: white;
+    }
+
+    /* PRESERVED: Selected row background color - theme-aware yellow highlight */
+    tbody tr.selected-row { 
+      background: #fff9a0 !important; /* Yellow highlight for light theme */
+    }
+    
+    [data-theme="dark"] tbody tr.selected-row {
+      background: rgba(255, 249, 160, 0.4) !important; /* More visible yellow for dark theme */
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--secondary-color);
+      font-weight: 600;
+      color: var(--text-color);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Alternating row background colors - theme-aware */
+    tbody tr:nth-child(odd) { 
+      background: rgba(99, 102, 241, 0.08); /* Light indigo tint */
+    }
+    tbody tr:nth-child(even) { 
+      background: rgba(139, 92, 246, 0.08); /* Light purple tint */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(odd) {
+      background: rgba(99, 102, 241, 0.15); /* Darker indigo for dark theme */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(even) {
+      background: rgba(139, 92, 246, 0.15); /* Darker purple for dark theme */
+    }
+
+    /* Styling for sortable headers */
+    th a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: normal;
+      transition: var(--transition);
+    }
+    th a:hover {
+      text-decoration: underline;
+      color: var(--primary-color);
+    }
+
+    /* Individual action button styling */
+    .action-btn {
+      padding: 6px 12px;
+      font-size: 0.85em;
+      background: var(--primary-light);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .action-btn:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
+
+    /* Toggle Switch Styling - Light Switch Style */
+    .auto-provision-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 20px;
+      padding: 12px 20px;
+      background: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius);
+    }
+
+    .toggle-label {
+      font-weight: 600;
+      font-size: 0.95em;
+      color: var(--text-color);
+      margin-right: 4px;
+    }
+
+    /* OFF badge (left side) */
+    .toggle-badge-off {
+      font-size: 0.85em;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      min-width: 45px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .toggle-badge-off.active {
+      background-color: #dc2626; /* red */
+      color: white;
+    }
+
+    .toggle-badge-off.inactive {
+      background-color: #9ca3af; /* grey */
+      color: #1f2937; /* black */
+    }
+
+    /* ON badge (right side) */
+    .toggle-badge-on {
+      font-size: 0.85em;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      min-width: 45px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .toggle-badge-on.active {
+      background-color: #10b981; /* green */
+      color: white;
+    }
+
+    .toggle-badge-on.inactive {
+      background-color: #9ca3af; /* grey */
+      color: #1f2937; /* black */
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: 0.3s;
+      border-radius: 24px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--success-color);
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(26px);
+    }
+
+    .toolbar span {
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 0.9em;
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      z-index: 1000;
+      font-size: 24px;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    /* Sun/Moon Icons using CSS */
+    .theme-toggle::before {
+      content: '☀️';
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      table {
+        font-size: 0.9em;
+      }
+      
+      th, td {
+        padding: 8px;
+      }
+    }
+    
+    /* Custom Modal Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      backdrop-filter: blur(4px);
+    }
+    
+    .modal-overlay.show {
+      display: flex;
+    }
+    
+    .modal-dialog {
+      background: var(--card-bg);
+      padding: 32px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-hover);
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+      color: var(--text-color);
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .modal-dialog .modal-title {
+      font-size: 1.3em;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+    
+    .modal-dialog .modal-message {
+      margin-bottom: 24px;
+      line-height: 1.6;
+      color: var(--text-color);
+      white-space: pre-line;
+    }
+    
+    .modal-dialog .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    
+    .modal-dialog .modal-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 100px;
+    }
+    
+    .modal-dialog .modal-btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+    
+    .modal-dialog .modal-btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+    
+    .modal-dialog .modal-btn-secondary {
+      background: var(--text-muted);
+      color: white;
+    }
+    
+    .modal-dialog .modal-btn-secondary:hover {
+      background: var(--text-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1>Unmatched Members <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ count }} members)</span></h1>
+
+      <div class="toolbar">
+        <!-- 1) Back to Dashboard (red) -->
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard</a>
+
+        {% if is_superadmin %}
+        <!-- 4) Manual Provisioning (green) - Super-Admin only -->
+        <form id="unmatched-confirm-form" method="POST" action="{{ url_for('admin.confirm_accounts') }}" style="display:inline">
+          <button type="submit" class="btn btn-confirm">Start Manual Provisioning</button>
+        </form>
+        {% endif %}
+
+        <!-- 5) Automated Provisioning (blue) - Admin Helpers and Admins -->
+        <form id="unmatched-automated-form" method="POST" action="{{ url_for('admin.automated_provisioning') }}" style="display:inline">
+          <button type="submit" class="btn btn-select">Start Automated Provisioning</button>
+        </form>
+
+        {% if is_admin_helper and not is_superadmin %}
+        <span style="color: var(--text-muted); font-style: italic; margin-left: 12px;">
+          Note: Admin Helpers can also use individual "Auto Provision" buttons in table rows.
+        </span>
+        {% endif %}
+      </div>
+
+      <form id="unmatched-list" method="POST" action="{{ url_for('admin.confirm_accounts') }}">
+        <table>
+          <thead>
+            <tr>
+              <th>{% if not is_admin_helper %}<input type="checkbox" onclick="toggleAll(this.checked)">{% endif %}</th>
+              <th>
+                <a href="{{ url_for('admin.review_unmatched', sort_by='CAPID', order=next_order) }}">
+                  CAPID <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                </a>
+              </th>
+              <th>
+                <a href="{{ url_for('admin.review_unmatched', sort_by='Rank', order=next_order) }}">Rank</a>
+              </th>
+              <th>
+                <a href="{{ url_for('admin.review_unmatched', sort_by='NameLast', order=next_order) }}">Last Name</a>
+              </th>
+              <th>
+                <a href="{{ url_for('admin.review_unmatched', sort_by='NameFirst', order=next_order) }}">First Name</a>
+              </th>
+              <th>
+                <a href="{{ url_for('admin.review_unmatched', sort_by='Unit', order=next_order) }}">Unit</a>
+              </th>
+              <th>Status</th>
+              <th>
+                <a href="{{ url_for('admin.review_unmatched', sort_by='first_seen_unmatched', order=next_order) }}">First Seen
+                  <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                </a>
+              </th>
+              {% if is_admin_helper %}
+              <th>Action</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>
+                {% if not is_admin_helper %}
+                <input form="unmatched-list" type="checkbox" name="capid" value="{{u.CAPID}}"
+                       onclick="handleShiftClick(this, event)">
+                {% endif %}
+              </td>
+              <td>{{u.CAPID}}</td>
+              <td>{{u.Rank}}</td>
+              <td>{{u.NameLast}}</td>
+              <td>{{u.NameFirst}}</td>
+              <td>{{u.Unit}}</td>
+              <td>{{u.MatchCode}}</td>
+              <td>
+                {% set ts = u.first_seen_unmatched or u.matched_at %}
+                {% if ts %}
+                  {{ ts | format_datetime_short }}
+                {% else %}
+                  N/A
+                {% endif %}
+              </td>
+              {% if is_admin_helper %}
+              <td>
+                <form id="auto-provision-form-{{u.CAPID}}" method="POST" action="{{ url_for('admin.automated_provisioning_individual') }}" style="display:inline;">
+                  <input type="hidden" name="capid" value="{{u.CAPID}}">
+                  <button type="button" class="action-btn" 
+                          onclick="confirmAutoProvision({{u.CAPID|tojson}}, {{u.NameFirst|tojson}}, {{u.NameLast|tojson}})">
+                    Auto Provision
+                  </button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Theme Toggle Functionality (Global) - Load immediately to prevent flash
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    let lastChecked = null;
+
+    function toggleRow(cb) {
+      cb.closest('tr').classList.toggle('selected-row', cb.checked);
+      updateHeaderCheckbox();
+    }
+    
+    function updateHeaderCheckbox() {
+      const headerCheckbox = document.querySelector('thead input[type=checkbox]');
+      if (!headerCheckbox) return;
+      
+      const allDataCheckboxes = document.querySelectorAll('#unmatched-list tbody input[name=capid]');
+      const checkedDataCheckboxes = document.querySelectorAll('#unmatched-list tbody input[name=capid]:checked');
+      
+      if (checkedDataCheckboxes.length === 0) {
+        // None checked
+        headerCheckbox.checked = false;
+        headerCheckbox.indeterminate = false;
+      } else if (checkedDataCheckboxes.length === allDataCheckboxes.length) {
+        // All checked
+        headerCheckbox.checked = true;
+        headerCheckbox.indeterminate = false;
+      } else {
+        // Some checked
+        headerCheckbox.checked = false;
+        headerCheckbox.indeterminate = true;
+      }
+    }
+
+    function toggleAll(on) {
+      document.querySelectorAll('#unmatched-list tbody input[name=capid]')
+        .forEach(cb => { cb.checked = on; toggleRow(cb); });
+      lastChecked = null; // Reset shift-click tracking
+    }
+
+    function handleShiftClick(cb, event) {
+      if (event.shiftKey && lastChecked && lastChecked !== cb) {
+        // Get all checkboxes
+        const checkboxes = Array.from(document.querySelectorAll('#unmatched-list input[name=capid]'));
+        
+        // Find the indices of the last checked and current checkboxes
+        const lastIndex = checkboxes.indexOf(lastChecked);
+        const currentIndex = checkboxes.indexOf(cb);
+        
+        // Determine the range
+        const start = Math.min(lastIndex, currentIndex);
+        const end = Math.max(lastIndex, currentIndex);
+        
+        // Set all checkboxes in the range to the same state as the current checkbox
+        for (let i = start; i <= end; i++) {
+          checkboxes[i].checked = cb.checked;
+          toggleRow(checkboxes[i]);
+        }
+      } else {
+        // Normal click - just toggle the row
+        toggleRow(cb);
+      }
+      
+      // Remember this checkbox for next shift-click
+      lastChecked = cb;
+    }
+
+    // Make the toolbar form submit the same checkboxes
+    document.getElementById('unmatched-confirm-form').addEventListener('submit', function(e){
+      showProcessing('Confirming members... Please wait!');
+      const list = document.getElementById('unmatched-list');
+      // ensure action is confirm
+      list.action = e.target.action;
+      list.submit();
+      e.preventDefault();
+    });
+
+    // Wire Automated Provisioning to submit the selected CAPIDs
+    document.getElementById('unmatched-automated-form').addEventListener('submit', function(e){
+      showProcessing('Starting automated provisioning... Please wait!');
+      const list = document.getElementById('unmatched-list');
+      // change the list action to automated endpoint and submit selected CAPIDs
+      list.action = e.target.action;
+      list.submit();
+      e.preventDefault();
+    });
+
+    // Processing overlay functions
+    function showProcessing(message = 'Processing... Please wait!') {
+      // Create overlay if it doesn't exist
+      let overlay = document.getElementById('processing-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'processing-overlay';
+        overlay.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.7);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 9999;
+          font-family: Arial, sans-serif;
+        `;
+        
+        const messageBox = document.createElement('div');
+        messageBox.style.cssText = `
+          background: white;
+          padding: 30px 40px;
+          border-radius: 8px;
+          text-align: center;
+          font-size: 18px;
+          font-weight: bold;
+          color: #333;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        `;
+        messageBox.textContent = message;
+        
+        const spinner = document.createElement('div');
+        spinner.style.cssText = `
+          margin: 20px auto 0;
+          width: 40px;
+          height: 40px;
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #007bff;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        `;
+        
+        // Add spinner animation
+        const style = document.createElement('style');
+        style.textContent = '@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }';
+        document.head.appendChild(style);
+        
+        messageBox.appendChild(spinner);
+        overlay.appendChild(messageBox);
+        document.body.appendChild(overlay);
+      }
+      overlay.style.display = 'flex';
+    }
+
+    function hideProcessing() {
+      const overlay = document.getElementById('processing-overlay');
+      if (overlay) {
+        overlay.style.display = 'none';
+      }
+    }
+  </script>
+    <!-- Global Footer -->
+    <footer style="
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #404040;
+      padding: 20px 0;
+      width: 100%;
+      text-align: center;
+      color: white;
+      z-index: 1000;
+    ">
+      <div style="font-size: 0.75em; margin-bottom: 3px;">
+        CAPWATCH Google Workspace Dashboard
+      </div>
+      <div style="font-size: 0.65em; color: #d0d0d0;">
+        by Maj Jayson Hansen (621633)
+      </div>
+    </footer>
+    
+    <!-- Custom Modal Dialog -->
+    <div id="modal-overlay" class="modal-overlay">
+      <div class="modal-dialog">
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-message" id="modal-message"></div>
+        <div class="modal-buttons" id="modal-buttons"></div>
+      </div>
+    </div>
+    
+    <script>
+      // Confirm Auto Provision
+      function confirmAutoProvision(capid, firstName, lastName) {
+        showModal(
+          'Start Automated Provisioning',
+          'Start automated provisioning for ' + firstName + ' ' + lastName + ' (CAPID: ' + capid + ')?',
+          {
+            confirm: true,
+            confirmText: 'Auto Provision',
+            cancelText: 'Cancel',
+            onConfirm: () => {
+              document.getElementById('auto-provision-form-' + capid).submit();
+            }
+          }
+        );
+      }
+      
+      // Custom Modal Functions
+      function showModal(title, message, options = {}) {
+        const overlay = document.getElementById('modal-overlay');
+        const titleEl = document.getElementById('modal-title');
+        const messageEl = document.getElementById('modal-message');
+        const buttonsEl = document.getElementById('modal-buttons');
+        
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        buttonsEl.innerHTML = '';
+        
+        if (options.confirm) {
+          // Confirmation dialog
+          const confirmBtn = document.createElement('button');
+          confirmBtn.className = 'modal-btn modal-btn-primary';
+          confirmBtn.textContent = options.confirmText || 'Yes';
+          confirmBtn.onclick = () => {
+            overlay.classList.remove('show');
+            if (options.onConfirm) options.onConfirm();
+          };
+          buttonsEl.appendChild(confirmBtn);
+          
+          const cancelBtn = document.createElement('button');
+          cancelBtn.className = 'modal-btn modal-btn-secondary';
+          cancelBtn.textContent = options.cancelText || 'Cancel';
+          cancelBtn.onclick = () => {
+            overlay.classList.remove('show');
+            if (options.onCancel) options.onCancel();
+          };
+          buttonsEl.appendChild(cancelBtn);
+        } else {
+          // Alert dialog
+          const okBtn = document.createElement('button');
+          okBtn.className = 'modal-btn modal-btn-primary';
+          okBtn.textContent = 'OK';
+          okBtn.onclick = () => {
+            overlay.classList.remove('show');
+            if (options.onOk) options.onOk();
+          };
+          buttonsEl.appendChild(okBtn);
+        }
+        
+        overlay.classList.add('show');
+      }
+    </script>
+  </body>
+</html>

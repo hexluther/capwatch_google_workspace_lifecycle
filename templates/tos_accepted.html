@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Terms of Service Accepted</title>
+    <style>
+      body {
+        margin: 24px;
+        font-family: Arial, sans-serif;
+        font-size: 18px;
+        line-height: 1.6;
+      }
+      h1 {
+        font-size: 2em;
+        margin-bottom: 16px;
+      }
+      p {
+        margin-bottom: 12px;
+      }
+      .support {
+        margin-top: 24px;
+        font-size: 0.9em;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Thank You!</h1>
+    <p>
+      Hi {{ user.NameFirst }} {{ user.NameLast }},<br>
+      We've recorded your acceptance of the Terms of Service.
+    </p>
+    <p>
+      An administrator will now proceed to provision your CAPWATCH email account. You'll receive another email once that's complete.
+    </p>
+    <p class="support">
+      If you have any questions or run into issues, please contact CAPWATCH IT at <a href="mailto:{{ it_support_email }}">{{ it_support_email }}</a>.
+    </p>
+  </body>
+</html>

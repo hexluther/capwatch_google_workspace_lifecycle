@@ -1,0 +1,18 @@
+# Python deps for cap_google_onboarding
+
+Flask==2.2.5
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-Dance>=5.0.0
+Flask-PyMongo>=2.3.0
+pymongo>=4.0.1
+Authlib==1.2.1
+requests==2.31.0
+google-api-python-client==2.93.0
+google-auth==2.21.0
+google-auth-httplib2==0.1.0
+google-auth-oauthlib==1.0.0
+cryptography>=42.0.0
+
+# Optional for typing and development
+python-dotenv==1.0.1

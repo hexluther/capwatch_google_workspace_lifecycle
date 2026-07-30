@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Active Admin Sessions</title>
+  <style>
+    body { margin:8px; font-family:Arial,sans-serif; font-size:1.1em; }
+    h1 { font-size:1.8em; margin-bottom:16px; }
+    .toolbar { margin-bottom:16px; }
+    .toolbar a {
+      display:inline-block; padding:8px 16px; margin-right:8px; font-size:0.95em;
+      border:none; border-radius:4px; cursor:pointer; text-decoration:none;
+      color:#fff; background:#dc3545;
+    }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; }
+    th { background:#f8f9fa; font-weight:bold; }
+    tbody tr:nth-child(odd) { background:#e3f2fd; }
+    tbody tr:nth-child(even) { background:#ffffff; }
+    .status-active { color: green; font-weight: bold; }
+    .timestamp { font-size: 0.95em; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Active Admin Sessions</h1>
+
+  <div class="toolbar">
+    <a href="{{ url_for('admin.admin_logs') }}"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Admin Logs</a>
+  </div>
+
+  {% if sessions %}
+  <table>
+    <thead>
+      <tr>
+        <th>Admin Email</th>
+        <th>Last Activity</th>
+        {% if is_superadmin %}
+        <th>IP Address</th>
+        {% endif %}
+        <th>User Agent</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for session in sessions %}
+      <tr>
+        <td>{{ session._id }}</td>
+        <td class="timestamp">{{ session.last_activity | format_datetime }}</td>
+        {% if is_superadmin %}
+        <td>{{ session.ip_address or 'N/A' }}</td>
+        {% endif %}
+        <td style="max-width: 300px; word-wrap: break-word;">{{ (session.user_agent[:60] + '...') if session.user_agent and session.user_agent|length > 60 else (session.user_agent or 'N/A') }}</td>
+        <td class="status-active">Active</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p><em>No active admin sessions found in the last 30 minutes.</em></p>
+  {% endif %}
+
+</body>
+</html>

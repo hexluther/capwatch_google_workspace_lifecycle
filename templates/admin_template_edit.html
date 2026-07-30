@@ -1,0 +1,193 @@
+{# templates/admin_template_edit.html #}
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+    <title>Edit Email Template: {{ template.name }}</title>
+    <style>
+      body {
+        margin: 24px; font-family: Arial, sans-serif; font-size: 18px; line-height: 1.5;
+      }
+      h1 { margin-bottom: 16px; font-size: 2.2em; }
+      label {
+        display: block; margin-top: 16px; font-weight: bold; font-size: 1.1em;
+      }
+      input, textarea {
+        width: 100%; padding: 10px; margin-top: 6px; box-sizing: border-box; font-size: 1em;
+      }
+      textarea { height: 520px; font-family: monospace; }
+      .placeholders { margin-top: 10px; font-size: 1em; color: #333; }
+      .placeholders ul { margin: 4px 0 0 20px; }
+      .field-help { margin-top: 8px; font-size: 0.95em; color: #555; }
+
+      .form-actions {
+        margin-top: 20px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .btn-save, .btn-action {
+        flex: 1;
+        text-align: center;
+        padding: 10px 0;
+        font-size: 1.1em;
+        border-radius: 4px;
+        text-decoration: none;
+        cursor: pointer;
+        box-sizing: border-box;
+        min-width: 140px;
+      }
+      .btn-save {
+        background: #28a745; color: #fff; border: none;
+      }
+      .btn-save:hover { background: #218838; }
+      .btn-action {
+        background: #fff; color: #007bff;
+        border: 2px solid #007bff;
+      }
+      .btn-action:hover { background: #007bff; color: #fff; }
+      .btn-restore {
+        background: #fff; color: #dc3545;
+        border: 2px solid #dc3545;
+      }
+      .btn-restore:hover { background: #dc3545; color: #fff; }
+
+      /* ── Confirmation modal ── */
+      .modal-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.55);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(3px);
+      }
+      .modal-overlay.show { display: flex; }
+      .modal-box {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 8px 32px rgba(0,0,0,.22);
+        padding: 36px 40px;
+        max-width: 500px;
+        width: 90%;
+        animation: modalIn .25s ease-out;
+      }
+      @keyframes modalIn {
+        from { opacity: 0; transform: translateY(-18px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      .modal-icon {
+        font-size: 2.4em; text-align: center; margin-bottom: 12px;
+      }
+      .modal-title {
+        font-size: 1.3em; font-weight: 700; text-align: center;
+        margin-bottom: 10px; color: #1a1a1a;
+      }
+      .modal-body {
+        font-size: 1em; color: #444; text-align: center;
+        line-height: 1.6; margin-bottom: 28px;
+      }
+      .modal-body strong { color: #dc3545; }
+      .modal-buttons {
+        display: flex; gap: 14px;
+      }
+      .modal-btn {
+        flex: 1; padding: 12px 0; border: none; border-radius: 6px;
+        font-size: 1em; font-weight: 600; cursor: pointer; transition: opacity .15s;
+      }
+      .modal-btn:hover { opacity: .85; }
+      .modal-btn-cancel  { background: #e9ecef; color: #495057; }
+      .modal-btn-confirm { background: #dc3545; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <h1>Edit Template: {{ template.name }}</h1>
+
+    <!-- Main edit form -->
+    <form method="post" id="edit-form">
+      <label for="subject">Subject</label>
+      <input type="text" id="subject" name="subject" value="{{ template.subject }}"/>
+
+      <label for="body">Body</label>
+      <textarea id="body" name="body">{{ template.body }}</textarea>
+
+      {% if fields %}
+      <div class="placeholders">
+        <p>Available fields:</p>
+        <ul>
+          {% for field in fields %}
+            <li><code>{{ '{{ ' + field + ' }}' }}</code>
+              {% if field_help and field in field_help %}
+                <div class="field-help">{{ field_help[field] }}</div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Hidden restore flag - set by JS before submit -->
+      <input type="hidden" name="restore_default" id="restore-flag" value="">
+
+      <div class="form-actions">
+        <button type="submit" class="btn-save btn-action">Save Template</button>
+        <button type="button" onclick="openPreview()" class="btn-action">Live Preview</button>
+        <button type="button" onclick="openRestoreModal()" class="btn-action btn-restore">Restore Default</button>
+        <a href="{{ url_for('admin_templates.list_templates') }}" class="btn-action">Back to List</a>
+      </div>
+    </form>
+
+    <!-- Hidden preview form (posts to preview route, opens new tab) -->
+    <form id="preview-form" method="post"
+          action="{{ url_for('admin_templates.preview_template') }}"
+          target="_blank" style="display:none;">
+      <input type="hidden" name="body" id="preview-body" />
+      <input type="hidden" name="template_key" value="{{ key }}" />
+    </form>
+
+    <!-- Restore Default confirmation modal -->
+    <div class="modal-overlay" id="restore-modal">
+      <div class="modal-box">
+        <div class="modal-icon">⚠️</div>
+        <div class="modal-title">Restore Default Template?</div>
+        <div class="modal-body">
+          This will replace the current body and subject of
+          <strong>{{ template.name }}</strong>
+          with the original default.<br><br>
+          <strong>All customizations will be permanently lost.</strong><br>
+          This cannot be undone.
+        </div>
+        <div class="modal-buttons">
+          <button class="modal-btn modal-btn-cancel" onclick="closeRestoreModal()">Cancel</button>
+          <button class="modal-btn modal-btn-confirm" onclick="confirmRestore()">Yes, Restore Default</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function openPreview() {
+        document.getElementById('preview-body').value = document.getElementById('body').value;
+        document.getElementById('preview-form').submit();
+      }
+
+      function openRestoreModal() {
+        document.getElementById('restore-modal').classList.add('show');
+      }
+
+      function closeRestoreModal() {
+        document.getElementById('restore-modal').classList.remove('show');
+      }
+
+      function confirmRestore() {
+        document.getElementById('restore-flag').value = '1';
+        document.getElementById('edit-form').submit();
+      }
+
+      // Close modal on overlay click outside the box
+      document.getElementById('restore-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeRestoreModal();
+      });
+    </script>
+  </body>
+</html>

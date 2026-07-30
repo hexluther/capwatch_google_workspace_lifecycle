@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+{% include 'includes/csrf_protect.html' %}
+    <title>CAPWATCH Google Workspace Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header>
+        <h2>CAPWATCH Google Workspace Admin</h2>
+        {% if session['user_email'] %}
+            <div class="admin-user">
+                Logged in as <strong>{{ session['user_email'] }}</strong>
+                (<a href="{{ url_for('auth.logout') }}">Logout</a>)
+            </div>
+        {% endif %}
+        <hr>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

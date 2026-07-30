@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local secrets (start from .env.sample; copy/rename to .env)
+.env
+
+# Local runtime data
+cap_google_onboarding_data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

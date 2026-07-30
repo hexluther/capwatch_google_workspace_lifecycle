@@ -1,0 +1,922 @@
+{# templates/admin_dashboard.html #}
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+    <title>CAPWATCH Google Workspace Dashboard</title>
+    <style>
+      /* Light theme variables */
+      :root {
+        --primary-color: #6366f1;
+        --primary-light: #8b5cf6;
+        --primary-dark: #4f46e5;
+        --secondary-color: #f8fafc;
+        --accent-color: #ef4444;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --text-color: #1e293b;
+        --text-muted: #64748b;
+        --bg-color: #ffffff;
+        --card-bg: #ffffff;
+        --border-color: #e2e8f0;
+        --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --radius: 12px;
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* Dark theme variables */
+      [data-theme="dark"] {
+        --primary-color: #4338ca;
+        --primary-light: #6366f1;
+        --primary-dark: #3730a3;
+        --secondary-color: #1e293b;
+        --accent-color: #ef4444;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --text-color: #f1f5f9;
+        --text-muted: #94a3b8;
+        --bg-color: #0f172a;
+        --card-bg: #1e293b;
+        --border-color: #334155;
+        --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+        --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+        --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        padding-bottom: 80px; /* Space for sticky footer */
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        background: var(--bg-gradient);
+        min-height: 100vh;
+        color: var(--text-color);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: var(--card-bg);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 32px;
+        background: var(--card-bg);
+        color: var(--text-color);
+        margin-bottom: 0;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.8em;
+        font-weight: 600;
+        letter-spacing: -0.5px;
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        font-size: 0.9em;
+        gap: 12px;
+      }
+
+      .user-info img {
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        border: 2px solid var(--border-color);
+        transition: var(--transition);
+      }
+
+      .user-info img:hover {
+        border-color: var(--primary-color);
+        transform: scale(1.05);
+      }
+
+      .user-info span {
+        color: var(--text-color);
+      }
+
+      .user-info .role-badge {
+        background: var(--primary-color);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        color: white;
+        font-size: 0.8em;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .content {
+        padding: 32px;
+      }
+
+      .row {
+        margin-bottom: 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px 24px;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius);
+        text-decoration: none;
+        color: var(--text-color);
+        font-size: 0.95em;
+        font-weight: 600;
+        transition: var(--transition);
+        min-width: 200px;
+        text-align: center;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        transition: left 0.5s;
+      }
+
+      .btn:hover::before {
+        left: 100%;
+      }
+
+      .btn:hover {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-hover);
+        text-decoration: none;
+      }
+
+      .btn:active {
+        transform: translateY(0);
+        box-shadow: var(--shadow);
+      }
+
+      .btn-red {
+        background: var(--accent-color);
+        color: white;
+        border-color: var(--accent-color);
+      }
+
+      .btn-red:hover {
+        background: #c0392b;
+        border-color: #c0392b;
+        color: white;
+      }
+
+
+      #auto-provision-status {
+        margin-top: 16px;
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        font-size: 0.9em;
+        font-weight: 500;
+        transition: var(--transition);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #auto-provision-status.enabled {
+        border-left: 4px solid #10b981;
+        background: #d1fae5;
+        color: #065f46;
+      }
+
+      #auto-provision-status.disabled {
+        border-left: 4px solid #dc2626;
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.85em;
+      }
+
+      .status-badge.enabled {
+        background-color: #10b981;
+        color: white;
+      }
+
+      .status-badge.disabled {
+        background-color: #dc2626;
+        color: white;
+      }
+
+      /* Responsive design */
+      @media (max-width: 768px) {
+        body {
+          padding: 10px;
+        }
+        
+        .header {
+          flex-direction: column;
+          gap: 16px;
+          text-align: center;
+        }
+        
+        .user-info {
+          flex-direction: column;
+          gap: 8px;
+        }
+        
+        .user-info .btn {
+          margin-left: 0;
+          margin-top: 8px;
+        }
+        
+        .content {
+          padding: 20px;
+        }
+        
+        .row {
+          flex-direction: column;
+        }
+        
+        .btn {
+          min-width: auto;
+          width: 100%;
+        }
+        
+        h1 {
+          font-size: 1.5em;
+        }
+      }
+
+      /* Loading animation */
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+      }
+
+      .btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        animation: pulse 1.5s infinite;
+      }
+
+      /* Enhanced focus states for accessibility */
+      .btn:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.3);
+      }
+
+      /* Theme Toggle Button */
+      .theme-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        border: none;
+        background: var(--card-bg);
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: var(--transition);
+        z-index: 1000;
+        font-size: 24px;
+      }
+
+      .theme-toggle:hover {
+        transform: scale(1.1);
+        box-shadow: var(--shadow-hover);
+      }
+
+      .theme-toggle:active {
+        transform: scale(0.95);
+      }
+
+      /* Sun/Moon Icons using CSS */
+      .theme-toggle::before {
+        content: '☀️';
+        transition: var(--transition);
+      }
+
+      [data-theme="dark"] .theme-toggle::before {
+        content: '🌙';
+      }
+
+      /* Smooth page load animation */
+      .container {
+        animation: slideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+    
+    <div class="container">
+      <div class="header">
+        <h1>CAPWATCH Google Workspace Dashboard</h1>
+        <div class="user-info">
+          <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+          <span>{{ current_user.email }}</span>
+          <span class="role-badge">{{ user_role }}</span>
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-red" style="margin-left: 16px; min-width: auto; padding: 8px 16px; font-size: 0.85em;">
+            Log Out
+          </a>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Automation toggles: Super-Admin can change; others see state -->
+        <div class="admin-automation-toggles" style="display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap; align-items: stretch;">
+          <!-- Auto-Provisioning Toggle -->
+          <div class="auto-provision-toggle admin-mode-toggle" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 8px; {% if not is_superadmin %}opacity: 0.7;{% endif %}">
+            <span class="toggle-label" style="font-weight: 600; font-size: 0.82em; color: var(--text-color); margin-right: 2px;">Auto-Provisioning:</span>
+            <span class="toggle-badge-off inactive" id="auto-provision-badge-off" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">OFF</span>
+            <label class="toggle-switch" style="position: relative; display: inline-block; width: 50px; height: 24px;">
+              <input type="checkbox" id="auto-provision-toggle" {% if not is_superadmin %}disabled{% endif %} onchange="{% if is_superadmin %}toggleAutoProvision(){% endif %}" style="opacity: 0; width: 0; height: 0;">
+              <span class="toggle-slider" style="position: absolute; cursor: {% if is_superadmin %}pointer{% else %}not-allowed{% endif %}; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: 0.3s; border-radius: 24px;"></span>
+            </label>
+            <span class="toggle-badge-on inactive" id="auto-provision-badge-on" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">ON</span>
+            {% if not is_superadmin %}<span style="font-size: 0.68em; color: var(--text-muted); margin-left: 4px;">(Super-Admin)</span>{% endif %}
+          </div>
+
+          <!-- Auto-Nudging Toggle -->
+          <div class="auto-nudging-toggle admin-mode-toggle" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 8px; {% if not is_superadmin %}opacity: 0.7;{% endif %}">
+            <span class="toggle-label" style="font-weight: 600; font-size: 0.82em; color: var(--text-color); margin-right: 2px;">Auto-Nudging:</span>
+            <span class="toggle-badge-off inactive" id="auto-nudging-badge-off" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">OFF</span>
+            <label class="toggle-switch" style="position: relative; display: inline-block; width: 50px; height: 24px;">
+              <input type="checkbox" id="auto-nudging-toggle" {% if not is_superadmin %}disabled{% endif %} onchange="{% if is_superadmin %}toggleAutoNudging(){% endif %}" style="opacity: 0; width: 0; height: 0;">
+              <span class="toggle-slider" style="position: absolute; cursor: {% if is_superadmin %}pointer{% else %}not-allowed{% endif %}; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: 0.3s; border-radius: 24px;"></span>
+            </label>
+            <span class="toggle-badge-on inactive" id="auto-nudging-badge-on" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">ON</span>
+            {% if not is_superadmin %}<span style="font-size: 0.68em; color: var(--text-muted); margin-left: 4px;">(Super-Admin)</span>{% endif %}
+          </div>
+
+          <!-- Graduated nudge schedule (7/14/30 days vs fixed hours) -->
+          <div class="graduated-nudging-toggle admin-mode-toggle" title="When ON: TOS and login reminders use the 7 / 14 / 30 day schedule. When OFF: reminders use fixed hours (HOURS_BEFORE_NUDGE in server config)." style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 8px; {% if not is_superadmin %}opacity: 0.7;{% endif %}">
+            <span class="toggle-label" style="font-weight: 600; font-size: 0.82em; color: var(--text-color); margin-right: 2px;">Graduated:</span>
+            <span class="toggle-badge-off inactive" id="graduated-nudging-badge-off" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">OFF</span>
+            <label class="toggle-switch" style="position: relative; display: inline-block; width: 50px; height: 24px;">
+              <input type="checkbox" id="graduated-nudging-toggle" {% if not is_superadmin %}disabled{% endif %} onchange="{% if is_superadmin %}toggleGraduatedNudging(){% endif %}" style="opacity: 0; width: 0; height: 0;">
+              <span class="toggle-slider" style="position: absolute; cursor: {% if is_superadmin %}pointer{% else %}not-allowed{% endif %}; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: 0.3s; border-radius: 24px;"></span>
+            </label>
+            <span class="toggle-badge-on inactive" id="graduated-nudging-badge-on" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">ON</span>
+            {% if not is_superadmin %}<span style="font-size: 0.68em; color: var(--text-muted); margin-left: 4px;">(Super-Admin)</span>{% endif %}
+          </div>
+
+          <!-- Auto-OU Move Toggle -->
+          <div class="auto-ou-move-toggle admin-mode-toggle" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 8px; {% if not is_superadmin %}opacity: 0.7;{% endif %}">
+            <span class="toggle-label" style="font-weight: 600; font-size: 0.82em; color: var(--text-color); margin-right: 2px;">Auto-OU Move:</span>
+            <span class="toggle-badge-off inactive" id="auto-ou-move-badge-off" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">OFF</span>
+            <label class="toggle-switch" style="position: relative; display: inline-block; width: 50px; height: 24px;">
+              <input type="checkbox" id="auto-ou-move-toggle" {% if not is_superadmin %}disabled{% endif %} onchange="{% if is_superadmin %}toggleAutoOUMove(){% endif %}" style="opacity: 0; width: 0; height: 0;">
+              <span class="toggle-slider" style="position: absolute; cursor: {% if is_superadmin %}pointer{% else %}not-allowed{% endif %}; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: 0.3s; border-radius: 24px;"></span>
+            </label>
+            <span class="toggle-badge-on inactive" id="auto-ou-move-badge-on" style="font-size: 0.8em; font-weight: 600; padding: 3px 8px; border-radius: 4px; min-width: 38px; text-align: center; transition: all 0.3s; background-color: #9ca3af; color: #1f2937;">ON</span>
+            {% if not is_superadmin %}<span style="font-size: 0.68em; color: var(--text-muted); margin-left: 4px;">(Super-Admin)</span>{% endif %}
+          </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;">
+          <!-- Row 1: Total Matched Accounts, Unmatched Members, Pending Members, Never Logged In -->
+          <a href="{{ url_for('admin.review_matched') }}" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+            <div class="stat-card clickable-stat" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); height: 100%;">
+              <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px; position: relative; z-index: 2;">Total Matched Accounts</div>
+              <div style="font-size: 2em; font-weight: bold; color: var(--text-color); position: relative; z-index: 2;">{{ stats.matched_count }}</div>
+            </div>
+          </a>
+          
+          <a href="{{ url_for('admin.review_unmatched') }}" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+            <div class="stat-card clickable-stat" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); height: 100%;">
+              <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px; position: relative; z-index: 2;">Unmatched Members</div>
+              <div style="font-size: 2em; font-weight: bold; color: var(--text-color); position: relative; z-index: 2;">{{ stats.unmatched_count }}</div>
+            </div>
+          </a>
+          
+          <a href="{{ url_for('admin.review_pending') }}" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+            <div class="stat-card clickable-stat" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); height: 100%;">
+              <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px; position: relative; z-index: 2;">Pending Members</div>
+              <div style="font-size: 2em; font-weight: bold; color: var(--text-color); position: relative; z-index: 2;">{{ stats.pending_members_count }}</div>
+            </div>
+          </a>
+          
+          <a href="{{ url_for('admin.review_never_logged_in') }}" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+            <div class="stat-card clickable-stat" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); height: 100%;">
+              <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px; position: relative; z-index: 2;">Never Logged In</div>
+              <div style="font-size: 2em; font-weight: bold; color: var(--text-color); position: relative; z-index: 2;">{{ stats.never_logged_in_count }}</div>
+            </div>
+          </a>
+          
+          <!-- Row 2: Total Workspace Users, Total Managed by Script, Discrepancy, CAPWATCH Date -->
+          <div class="stat-card" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow);">
+            <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px;">Total Workspace Users</div>
+            <div style="font-size: 2em; font-weight: bold; color: var(--text-color);">{{ stats.workspace_users_count }}</div>
+          </div>
+          
+          <div class="stat-card" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow);">
+            <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px;">Total Managed by Script</div>
+            <div style="font-size: 2em; font-weight: bold; color: var(--text-color);">{{ stats.total_managed }}</div>
+          </div>
+          
+          <a href="{{ url_for('admin.review_discrepancy') }}" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+            <div class="stat-card clickable-stat" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; transition: var(--transition); height: 100%;">
+              <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px; position: relative; z-index: 2;">Discrepancy</div>
+              <div style="font-size: 2em; font-weight: bold; color: var(--text-color); position: relative; z-index: 2;">{{ stats.discrepancy }}</div>
+            </div>
+          </a>
+          
+          <div class="stat-card" style="background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow);">
+            <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px;">CAPWATCH Date</div>
+            <div style="font-size: 1.5em; font-weight: bold; color: var(--text-color); font-family: 'Courier New', monospace;">{{ stats.capwatch_date }}</div>
+          </div>
+        </div>
+
+        <!-- Username Method Indicator -->
+        <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+          <div style="background: var(--card-bg); padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border-color); font-size: 0.85em; color: var(--text-muted);">
+            <span style="color: var(--text-muted);">Provisioning Method:</span>
+            <span style="font-weight: 600; color: var(--text-color); margin-left: 6px;">{{ username_method }}</span>
+            {% if username_method == "Name" %}
+              <span style="color: var(--text-muted); margin-left: 4px;">(&lt;first_initial&gt;&lt;last_name&gt;@{{ workspace_domain }})</span>
+            {% else %}
+              <span style="color: var(--text-muted); margin-left: 4px;">(&lt;first_name&gt;.&lt;last_name&gt;@{{ workspace_domain }})</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if user_role in ['Super-Admin', 'Admin'] %}
+          <div class="row">
+            <button class="btn" id="sync-btn">
+              Synchronize
+            </button>
+            <a href="{{ url_for('admin.review_discovered_accounts') }}" class="btn">
+              Discovered Accounts
+            </a>
+            <a href="{{ url_for('admin.admin_logs') }}" class="btn">
+              Admin Logs
+            </a>
+            <a href="{{ url_for('admin.inactive_ou_users') }}" class="btn">
+              Inactive OU Users
+            </a>
+            <a href="{{ url_for('admin_name_changes.list_name_changes') }}" class="btn">
+              Name Change History
+            </a>
+            {% if is_superadmin %}
+            <a href="{{ url_for('admin_templates.list_templates') }}" class="btn">
+              Email Templates
+            </a>
+            <a href="{{ url_for('admin_settings.system_settings') }}" class="btn">
+              System Settings
+            </a>
+            {% endif %}
+            {% if can_use_wgcc_add_cadet %}
+            <a href="{{ url_for('admin.wgcc_add_cadet') }}" class="btn">
+              WGCC Add Cadet
+            </a>
+            {% endif %}
+          </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <script>
+      // Theme Toggle Functionality
+      function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+      }
+
+      // Load saved theme on page load
+      function loadTheme() {
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+
+      // Initialize on page load
+      document.addEventListener('DOMContentLoaded', function() {
+        loadTheme();
+        loadAutoProvisionStatus();
+        loadAutoNudgingStatus();
+        loadGraduatedNudgingStatus();
+        loadAutoOUMoveStatus();
+      });
+
+      // Load auto-provisioning status on page load
+      function loadAutoProvisionStatus() {
+        fetch('{{ url_for("admin.auto_provision_status") }}')
+          .then(resp => resp.json())
+          .then(data => {
+            const checkbox = document.getElementById('auto-provision-toggle');
+            if (checkbox) {
+              checkbox.checked = data.enabled;
+              updateToggleStatus('auto-provision', data.enabled);
+            }
+          })
+          .catch(err => {
+            console.error('Failed to check auto-provisioning status:', err);
+          });
+      }
+
+      // Load auto-nudging status on page load
+      function loadAutoNudgingStatus() {
+        fetch('{{ url_for("admin.auto_nudging_status") }}')
+          .then(resp => resp.json())
+          .then(data => {
+            const checkbox = document.getElementById('auto-nudging-toggle');
+            if (checkbox) {
+              checkbox.checked = data.enabled;
+              updateToggleStatus('auto-nudging', data.enabled);
+            }
+          })
+          .catch(err => {
+            console.error('Failed to check auto-nudging status:', err);
+          });
+      }
+
+      function loadGraduatedNudgingStatus() {
+        fetch('{{ url_for("admin.graduated_nudging_status") }}')
+          .then(resp => resp.json())
+          .then(data => {
+            const checkbox = document.getElementById('graduated-nudging-toggle');
+            if (checkbox) {
+              checkbox.checked = data.enabled;
+              updateToggleStatus('graduated-nudging', data.enabled);
+            }
+          })
+          .catch(err => {
+            console.error('Failed to check graduated nudging status:', err);
+          });
+      }
+
+      // Load auto-ou-move status on page load
+      function loadAutoOUMoveStatus() {
+        fetch('{{ url_for("admin.auto_ou_move_status") }}')
+          .then(resp => resp.json())
+          .then(data => {
+            const checkbox = document.getElementById('auto-ou-move-toggle');
+            if (checkbox) {
+              checkbox.checked = data.enabled;
+              updateToggleStatus('auto-ou-move', data.enabled);
+            }
+          })
+          .catch(err => {
+            console.error('Failed to check auto-ou-move status:', err);
+          });
+      }
+
+      // Toggle auto-provisioning
+      function toggleAutoProvision() {
+        const checkbox = document.getElementById('auto-provision-toggle');
+        if (checkbox.disabled) {
+          alert('Only Super-Admin users can toggle Auto-Provisioning.');
+          checkbox.checked = !checkbox.checked; // Revert the change
+          return;
+        }
+        const isEnabled = checkbox.checked;
+        
+        fetch('{{ url_for("admin.toggle_auto_provision") }}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            updateToggleStatus('auto-provision', data.enabled);
+          } else {
+            alert('Failed to toggle auto-provisioning');
+            checkbox.checked = !isEnabled;
+            updateToggleStatus('auto-provision', !isEnabled);
+          }
+        })
+        .catch(error => {
+          console.error('Error toggling auto-provision:', error);
+          checkbox.checked = !isEnabled;
+          updateToggleStatus('auto-provision', !isEnabled);
+          alert('Error toggling auto-provisioning');
+        });
+      }
+
+      // Toggle auto-nudging
+      function toggleAutoNudging() {
+        const checkbox = document.getElementById('auto-nudging-toggle');
+        if (checkbox.disabled) {
+          alert('Only Super-Admin users can toggle Auto-Nudging.');
+          checkbox.checked = !checkbox.checked; // Revert the change
+          return;
+        }
+        const isEnabled = checkbox.checked;
+        
+        fetch('{{ url_for("admin.toggle_auto_nudging") }}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            updateToggleStatus('auto-nudging', data.enabled);
+          } else {
+            alert('Failed to toggle auto-nudging');
+            checkbox.checked = !isEnabled;
+            updateToggleStatus('auto-nudging', !isEnabled);
+          }
+        })
+        .catch(error => {
+          console.error('Error toggling auto-nudging:', error);
+          checkbox.checked = !isEnabled;
+          updateToggleStatus('auto-nudging', !isEnabled);
+          alert('Error toggling auto-nudging');
+        });
+      }
+
+      function toggleGraduatedNudging() {
+        const checkbox = document.getElementById('graduated-nudging-toggle');
+        if (checkbox.disabled) {
+          alert('Only Super-Admin users can change this setting.');
+          checkbox.checked = !checkbox.checked;
+          return;
+        }
+        const isEnabled = checkbox.checked;
+        fetch('{{ url_for("admin.toggle_graduated_nudging") }}', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            updateToggleStatus('graduated-nudging', data.enabled);
+          } else {
+            alert('Failed to toggle graduated nudging');
+            checkbox.checked = !isEnabled;
+            updateToggleStatus('graduated-nudging', !isEnabled);
+          }
+        })
+        .catch(error => {
+          console.error('Error toggling graduated nudging:', error);
+          checkbox.checked = !isEnabled;
+          updateToggleStatus('graduated-nudging', !isEnabled);
+          alert('Error toggling graduated nudging');
+        });
+      }
+
+      // Toggle auto-ou-move
+      function toggleAutoOUMove() {
+        const checkbox = document.getElementById('auto-ou-move-toggle');
+        if (checkbox.disabled) {
+          alert('Only Super-Admin users can toggle Auto-OU Move.');
+          checkbox.checked = !checkbox.checked; // Revert the change
+          return;
+        }
+        const isEnabled = checkbox.checked;
+        
+        fetch('{{ url_for("admin.toggle_auto_ou_move") }}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            updateToggleStatus('auto-ou-move', data.enabled);
+          } else {
+            alert('Failed to toggle auto-ou-move');
+            checkbox.checked = !isEnabled;
+            updateToggleStatus('auto-ou-move', !isEnabled);
+          }
+        })
+        .catch(error => {
+          console.error('Error toggling auto-ou-move:', error);
+          checkbox.checked = !isEnabled;
+          updateToggleStatus('auto-ou-move', !isEnabled);
+          alert('Error toggling auto-ou-move');
+        });
+      }
+
+      // Update toggle badge status
+      function updateToggleStatus(type, enabled) {
+        let prefix;
+        if (type === 'auto-provision') {
+          prefix = 'auto-provision';
+        } else if (type === 'auto-nudging') {
+          prefix = 'auto-nudging';
+        } else if (type === 'graduated-nudging') {
+          prefix = 'graduated-nudging';
+        } else if (type === 'auto-ou-move') {
+          prefix = 'auto-ou-move';
+        } else {
+          return;
+        }
+        const offBadge = document.getElementById(`${prefix}-badge-off`);
+        const onBadge = document.getElementById(`${prefix}-badge-on`);
+        
+        if (offBadge && onBadge) {
+          if (enabled) {
+            // ON: toggle is right, ON badge is active (green), OFF badge is inactive (grey)
+            offBadge.className = 'toggle-badge-off inactive';
+            offBadge.style.backgroundColor = '#9ca3af';
+            offBadge.style.color = '#1f2937';
+            onBadge.className = 'toggle-badge-on active';
+            onBadge.style.backgroundColor = '#10b981';
+            onBadge.style.color = 'white';
+          } else {
+            // OFF: toggle is left, OFF badge is active (red), ON badge is inactive (grey)
+            offBadge.className = 'toggle-badge-off active';
+            offBadge.style.backgroundColor = '#dc2626';
+            offBadge.style.color = 'white';
+            onBadge.className = 'toggle-badge-on inactive';
+            onBadge.style.backgroundColor = '#9ca3af';
+            onBadge.style.color = '#1f2937';
+          }
+        }
+      }
+
+      // Add toggle slider styles and clickable stat card hover effects
+      const style = document.createElement('style');
+      style.textContent = `
+        .toggle-switch input:checked + .toggle-slider {
+          background-color: var(--success-color);
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+          transform: translateX(26px);
+        }
+        .toggle-slider:before {
+          position: absolute;
+          content: "";
+          height: 18px;
+          width: 18px;
+          left: 3px;
+          bottom: 3px;
+          background-color: white;
+          transition: 0.3s;
+          border-radius: 50%;
+        }
+        .clickable-stat {
+          position: relative;
+          overflow: hidden;
+        }
+        
+        .clickable-stat::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -100%;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+          transition: left 0.5s;
+          z-index: 1;
+        }
+        
+        .clickable-stat:hover::before {
+          left: 100%;
+        }
+        
+        .clickable-stat:hover {
+          background: var(--primary-color) !important;
+          color: white !important;
+          transform: translateY(-1px) !important;
+          box-shadow: var(--shadow-hover) !important;
+        }
+        
+        .clickable-stat:hover > div {
+          color: white !important;
+        }
+        
+        .clickable-stat:hover > div > div:first-child {
+          color: rgba(255,255,255,0.9) !important;
+        }
+      `;
+      document.head.appendChild(style);
+
+      // Sync button click handler
+      document.getElementById('sync-btn').addEventListener('click', function() {
+        const btn = this;
+        
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
+        
+        // Start sync
+        fetch('{{ url_for("admin.sync_json") }}')
+          .then(resp => {
+            if (resp.status === 429) {
+              return resp.json().then(data => {
+                throw new Error(data.message || 'Sync cooldown active');
+              });
+            }
+            // Check if response is JSON
+            const contentType = resp.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+              return resp.json();
+            } else {
+              // Response is not JSON (probably HTML error page)
+              return resp.text().then(text => {
+                throw new Error('Server returned non-JSON response. Check server logs.');
+              });
+            }
+          })
+          .then(data => {
+            if (data.status === 'error') {
+              throw new Error(data.message);
+            }
+            // Success - redirect to unmatched to see results
+            window.location = '{{ url_for("admin.review_unmatched") }}';
+          })
+          .catch(err => {
+            console.error('Sync failed:', err);
+            btn.textContent = 'Refresh Directory & Matches';
+            btn.disabled = false;
+            alert('Sync failed: ' + err.message);
+          });
+      });
+
+      // Initialize page
+      document.addEventListener('DOMContentLoaded', function() {
+        loadTheme();
+        
+        // Load auto-provisioning status when page loads
+        if (document.getElementById('auto-provision-status')) {
+          loadAutoProvisionStatus();
+        }
+      });
+    </script>
+    
+    <!-- Global Footer -->
+    <footer style="
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #404040;
+      padding: 20px 0;
+      width: 100%;
+      text-align: center;
+      color: white;
+      z-index: 1000;
+    ">
+      <div style="font-size: 0.75em; margin-bottom: 3px;">
+        CAPWATCH Google Workspace Dashboard
+      </div>
+      <div style="font-size: 0.65em; color: #d0d0d0;">
+        by Maj Jayson Hansen (621633)
+      </div>
+    </footer>
+  </body>
+</html>

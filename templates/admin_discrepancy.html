@@ -1,0 +1,1315 @@
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Discrepancy - Unmanaged Accounts</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--secondary-color);
+      font-weight: 600;
+      color: var(--text-color);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Alternating row background colors - theme-aware */
+    tbody tr:nth-child(odd) { 
+      background: rgba(99, 102, 241, 0.08); /* Light indigo tint */
+    }
+    tbody tr:nth-child(even) { 
+      background: rgba(139, 92, 246, 0.08); /* Light purple tint */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(odd) {
+      background: rgba(99, 102, 241, 0.15); /* Darker indigo for dark theme */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(even) {
+      background: rgba(139, 92, 246, 0.15); /* Darker purple for dark theme */
+    }
+
+    /* Styling for sortable headers */
+    th a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: normal;
+      transition: var(--transition);
+    }
+    th a:hover {
+      text-decoration: underline;
+      color: var(--primary-color);
+    }
+    .sort-indicator { 
+      font-size: 0.8em; 
+    }
+
+    .info-box {
+      background: #e3f2fd;
+      border: 1px solid #2196f3;
+      padding: 16px;
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      color: #1565c0;
+      box-shadow: var(--shadow);
+    }
+
+    [data-theme="dark"] .info-box {
+      background: rgba(33, 150, 243, 0.2);
+      border-color: #2196f3;
+      color: #90caf9;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+
+    .status-badge.suspended {
+      background: var(--warning-color);
+      color: #000000;
+    }
+
+    .status-badge.archived {
+      background: var(--text-muted);
+      color: white;
+    }
+
+    .status-badge.active {
+      background: #059669;
+      color: white;
+      cursor: pointer;
+      pointer-events: auto !important;
+      position: relative;
+      z-index: 100 !important;
+      display: inline-block;
+      user-select: none;
+    }
+
+    .status-badge.active:hover {
+      background: #047857;
+    }
+
+    /* Ensure status column doesn't have click-blocking overlays */
+    td:last-child {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Ensure CAPID column doesn't overflow and block other columns */
+    td:nth-child(3) {
+      max-width: 250px;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+    }
+
+    td:nth-child(3) > div {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Custom Modal Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      font-family: inherit;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--card-bg);
+      padding: 32px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-hover);
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+      color: var(--text-color);
+    }
+
+    .modal-dialog .modal-title {
+      font-size: 1.3em;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+
+    .modal-dialog .modal-message {
+      margin-bottom: 24px;
+      line-height: 1.6;
+      color: var(--text-color);
+    }
+
+    .modal-dialog .modal-input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      font-size: 1em;
+      margin-bottom: 24px;
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    .modal-dialog .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .modal-dialog .modal-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 100px;
+    }
+
+    .modal-dialog .modal-btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .modal-dialog .modal-btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .modal-dialog .modal-btn-secondary {
+      background: var(--text-muted);
+      color: white;
+    }
+
+    .modal-dialog .modal-btn-secondary:hover {
+      background: var(--text-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .modal-dialog .modal-btn-danger {
+      background: var(--accent-color);
+      color: white;
+    }
+
+    .modal-dialog .modal-btn-danger:hover {
+      background: #c0392b;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      z-index: 1000;
+      font-size: 24px;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    /* Sun/Moon Icons using CSS */
+    .theme-toggle::before {
+      content: '☀️';
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      table {
+        font-size: 0.9em;
+      }
+      
+      th, td {
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1>Discrepancy - Unmanaged Accounts <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ count }} accounts)</span></h1>
+      
+      <div class="info-box">
+        <strong>ℹ️ About Unmanaged Accounts:</strong> These are Google Workspace accounts that exist but are <strong>not managed by this application</strong>. They may be:
+        <ul style="margin: 8px 0 0 20px; padding: 0;">
+          <li>Legacy accounts created before the script was implemented</li>
+          <li>Manually created by administrators</li>
+          <li>Alias accounts, service accounts, or reserved accounts</li>
+          <li>Accounts that should be managed but aren't yet matched</li>
+        </ul>
+        <p style="margin: 12px 0 0 0; font-size: 0.9em;">These accounts are not tracked in match_results or pending_members collections.</p>
+      </div>
+
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard</a>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <input type="text" 
+               id="search-input" 
+               placeholder="Search by email, CAPID, or name..." 
+               style="width: 100%; max-width: 500px; padding: 10px 16px; border: 1px solid var(--border-color); border-radius: var(--radius); font-size: 1em; background: var(--card-bg); color: var(--text-color);"
+               oninput="filterTable()">
+      </div>
+      
+      <table id="discrepancy-table">
+        <thead>
+          <tr>
+            <th>
+              <a href="{{ url_for('admin.review_discrepancy', sort_by='email', order=next_order) }}">
+                Email
+                {% if sort_by == 'email' %}
+                  <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="{{ url_for('admin.review_discrepancy', sort_by='name', order=next_order) }}">
+                Name
+                {% if sort_by == 'name' %}
+                  <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="{{ url_for('admin.review_discrepancy', sort_by='capid', order=next_order) }}">
+                CAPID
+                {% if sort_by == 'capid' %}
+                  <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="{{ url_for('admin.review_discrepancy', sort_by='creationTime', order=next_order) }}">
+                Created
+                {% if sort_by == 'creationTime' %}
+                  <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="{{ url_for('admin.review_discrepancy', sort_by='lastLoginTime', order=next_order) }}">
+                Last Login
+                {% if sort_by == 'lastLoginTime' %}
+                  <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="{{ url_for('admin.review_discrepancy', sort_by='status', order=next_order) }}">
+                Status
+                {% if sort_by == 'status' %}
+                  <span class="sort-indicator">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in unmanaged_users %}
+          <tr data-email="{{ u.primaryEmail|lower }}" data-capid="{{ u.CAPID|lower }}" data-name="{{ (u.name or '')|lower }}">
+            <td>{{ u.primaryEmail }}</td>
+            <td>{{ u.name or 'N/A' }}</td>
+            <td>
+              {% if u.suspended %}
+                {# Suspended users: just show CAPID if known, no management options #}
+                {{ u.CAPID if u.CAPID != 'N/A' else '' }}
+              {% elif u.is_reserved %}
+                <span style="color: var(--text-muted); font-style: italic; font-weight: 600;">Reserved</span>
+                {% if is_superadmin %}
+                  <button onclick='toggleReserved({{ u.primaryEmail|tojson }}, "unmark")' 
+                          style="padding: 4px 12px; background: var(--text-muted); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); margin-left: 8px;"
+                          onmouseover="this.style.background='var(--text-color)'"
+                          onmouseout="this.style.background='var(--text-muted)'"
+                          title="Unmark as Reserved">
+                    Unmark
+                  </button>
+                {% endif %}
+              {% elif is_superadmin and u.CAPID == 'N/A' %}
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="text" 
+                           id="capid-input-{{ loop.index }}" 
+                           placeholder="Enter CAPID" 
+                           style="width: 100px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 0.9em;"
+                           onkeypress='if(event.key === "Enter") setCAPID({{ u.primaryEmail|tojson }}, "capid-input-{{ loop.index }}")'>
+                    <button onclick='setCAPID({{ u.primaryEmail|tojson }}, "capid-input-{{ loop.index }}")' 
+                            style="padding: 4px 12px; background: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition);"
+                            onmouseover="this.style.background='var(--primary-dark)'"
+                            onmouseout="this.style.background='var(--primary-color)'">
+                      Set CAPID
+                    </button>
+                  </div>
+                  <button onclick='toggleReserved({{ u.primaryEmail|tojson }}, "mark")' 
+                          style="padding: 4px 12px; background: var(--accent-color); color: #000000; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); width: fit-content;"
+                          onmouseover="this.style.background='var(--text-muted)'; this.style.color='#000000'"
+                          onmouseout="this.style.background='var(--accent-color)'; this.style.color='#000000'"
+                          title="Mark as Reserved Account (aliases, test accounts, etc.)">
+                    Reserved Account
+                  </button>
+                </div>
+              {% elif is_superadmin %}
+                <div style="display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1; max-width: 100%;">
+                  <div style="display: flex; align-items: center; gap: 8px; position: relative; z-index: 1;">
+                    <span>{{ u.CAPID }}</span>
+                    <button onclick='updateCAPID({{ u.primaryEmail|tojson }}, {{ u.CAPID|tojson }})' 
+                            style="padding: 4px 12px; background: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); position: relative; z-index: 1;"
+                            onmouseover="this.style.background='var(--primary-dark)'"
+                            onmouseout="this.style.background='var(--primary-color)'"
+                            title="Update CAPID in Google Workspace">
+                      Update CAPID
+                    </button>
+                  </div>
+                  <button onclick='toggleReserved({{ u.primaryEmail|tojson }}, "mark")' 
+                          style="padding: 4px 12px; background: var(--accent-color); color: #000000; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); width: fit-content; position: relative; z-index: 1;"
+                          onmouseover="this.style.background='var(--text-muted)'; this.style.color='#000000'"
+                          onmouseout="this.style.background='var(--accent-color)'; this.style.color='#000000'"
+                          title="Mark as Reserved Account (aliases, test accounts, etc.)">
+                    Reserved Account
+                  </button>
+                </div>
+              {% else %}
+                {{ u.CAPID }}
+              {% endif %}
+            </td>
+            <td>
+              {% if u.creationTime %}
+                {{ u.creationTime[:10] if u.creationTime|length > 10 else u.creationTime }}
+              {% else %}
+                N/A
+              {% endif %}
+            </td>
+            <td>
+              {% if u.lastLoginTime %}
+                {% set login_date = u.lastLoginTime[:10] if u.lastLoginTime|length > 10 else u.lastLoginTime %}
+                {% if login_date.startswith('1970-01-01') %}
+                  NEVER
+                {% else %}
+                  {{ login_date }}
+                {% endif %}
+              {% else %}
+                NEVER
+              {% endif %}
+            </td>
+            <td>
+              {% if u.suspended %}
+                {% if is_admin_or_superadmin %}
+                  <span class="status-badge suspended" style="cursor: pointer;" onclick='unsuspendUser({{ u.primaryEmail|tojson }}, {{ (u.name or u.primaryEmail)|tojson }})' title="Click to unsuspend this user">Suspended</span>
+                {% else %}
+                  <span class="status-badge suspended">Suspended</span>
+                {% endif %}
+              {% elif u.archived %}
+                <span class="status-badge archived">Archived</span>
+              {% else %}
+                {# Active users - clickable for admins and superadmins, regardless of CAPID status #}
+                {% if is_admin_or_superadmin %}
+                  <span class="status-badge active" 
+                        onclick='console.log("[DEBUG] Active badge clicked for", {{ u.primaryEmail|tojson }}); suspendUser({{ u.primaryEmail|tojson }}, {{ (u.name or u.primaryEmail)|tojson }});' 
+                        title="Click to suspend this user"
+                        style="cursor: pointer; pointer-events: auto;"
+                        data-email="{{ u.primaryEmail }}"
+                        data-debug="active-badge">Active</span>
+                {% else %}
+                  <span class="status-badge active" style="cursor: default;">Active</span>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Custom Modal Dialog -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-message" id="modal-message"></div>
+      <input type="text" id="modal-input" class="modal-input" style="display: none;" placeholder="">
+      <div class="modal-buttons" id="modal-buttons"></div>
+    </div>
+  </div>
+
+  <script>
+    // Theme Toggle Functionality (Global) - Load immediately to prevent flash
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    // Custom Modal Functions
+    function showModal(title, message, options = {}) {
+      const overlay = document.getElementById('modal-overlay');
+      const titleEl = document.getElementById('modal-title');
+      const messageEl = document.getElementById('modal-message');
+      const inputEl = document.getElementById('modal-input');
+      const buttonsEl = document.getElementById('modal-buttons');
+      
+      titleEl.textContent = title;
+      messageEl.textContent = message;
+      buttonsEl.innerHTML = '';
+      
+      // Show input if prompt mode
+      if (options.prompt || options.requireText) {
+        inputEl.style.display = 'block';
+        inputEl.value = options.defaultValue || '';
+        inputEl.placeholder = options.placeholder || '';
+        inputEl.type = options.inputType || 'text';
+        inputEl.focus();
+        
+        // Add validation for requireText mode
+        if (options.requireText) {
+          inputEl.oninput = () => {
+            const confirmBtn = buttonsEl.querySelector('.modal-btn-danger, .modal-btn-primary');
+            if (confirmBtn) {
+              if (inputEl.value === options.requireText) {
+                confirmBtn.disabled = false;
+                confirmBtn.style.opacity = '1';
+                confirmBtn.style.cursor = 'pointer';
+              } else {
+                confirmBtn.disabled = true;
+                confirmBtn.style.opacity = '0.5';
+                confirmBtn.style.cursor = 'not-allowed';
+              }
+            }
+          };
+        }
+      } else {
+        inputEl.style.display = 'none';
+      }
+      
+      // Create buttons
+      if (options.confirm || options.requireText) {
+        // Confirm dialog (Yes/No) or requireText dialog
+        const confirmBtn = document.createElement('button');
+        confirmBtn.className = 'modal-btn modal-btn-danger';
+        confirmBtn.textContent = options.confirmText || 'Yes';
+        
+        // Disable confirm button if requireText mode
+        if (options.requireText) {
+          confirmBtn.disabled = true;
+          confirmBtn.style.opacity = '0.5';
+          confirmBtn.style.cursor = 'not-allowed';
+        }
+        
+        confirmBtn.onclick = () => {
+          if (confirmBtn.disabled) return;
+          
+          overlay.classList.remove('show');
+          if (options.onConfirm) {
+            if (options.prompt || options.requireText) {
+              options.onConfirm(inputEl.value.trim());
+            } else {
+              options.onConfirm();
+            }
+          }
+        };
+        buttonsEl.appendChild(confirmBtn);
+        
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'modal-btn modal-btn-secondary';
+        cancelBtn.textContent = options.cancelText || 'Cancel';
+        cancelBtn.onclick = () => {
+          overlay.classList.remove('show');
+          if (options.onCancel) options.onCancel();
+        };
+        buttonsEl.appendChild(cancelBtn);
+      } else {
+        // Alert dialog (OK only)
+        const okBtn = document.createElement('button');
+        okBtn.className = 'modal-btn modal-btn-primary';
+        okBtn.textContent = 'OK';
+        okBtn.onclick = () => {
+          overlay.classList.remove('show');
+          if (options.onOk) options.onOk();
+        };
+        buttonsEl.appendChild(okBtn);
+      }
+      
+      overlay.classList.add('show');
+      
+      // Handle Enter key for prompt
+      if (options.prompt || options.requireText) {
+        inputEl.onkeypress = (e) => {
+          if (e.key === 'Enter') {
+            const confirmBtnEl = buttonsEl.querySelector('.modal-btn-danger, .modal-btn-primary');
+            if (confirmBtnEl && !confirmBtnEl.disabled) {
+              e.preventDefault();
+              confirmBtnEl.click();
+            }
+          }
+        };
+      }
+    }
+
+    // CAPID Mapping Functions (Super-Admin only)
+    {% if is_superadmin %}
+    function setCAPID(primaryEmail, inputId) {
+      const input = document.getElementById(inputId);
+      const capid = input.value.trim();
+      
+      if (!capid) {
+        showModal('Missing CAPID', 'Please enter a CAPID', {});
+        return;
+      }
+      
+      if (!/^\d+$/.test(capid)) {
+        showModal('Invalid CAPID', 'CAPID must be numeric', {});
+        return;
+      }
+      
+      // Disable input and button during request
+      input.disabled = true;
+      
+      const formData = new FormData();
+      formData.append('primary_email', primaryEmail);
+      formData.append('capid', capid);
+      
+      fetch('{{ url_for("admin.set_discrepancy_capid") }}', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'ok') {
+          // Clear all CAPID input fields
+          const allInputs = document.querySelectorAll('input[id^="capid-input-"]');
+          allInputs.forEach(inp => inp.value = '');
+          
+          // Update the row to show the new CAPID (instead of removing it)
+          const row = document.querySelector(`tr[data-email="${primaryEmail}"]`);
+          if (row) {
+            const capidCell = row.querySelector('td:nth-child(3)'); // CAPID is the 3rd column
+            if (capidCell) {
+              // Replace the input field UI with the CAPID display UI
+              capidCell.innerHTML = `
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span>${capid}</span>
+                    <button onclick='updateCAPID(${JSON.stringify(primaryEmail)}, ${JSON.stringify(capid)})' 
+                            style="padding: 4px 12px; background: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition);"
+                            onmouseover="this.style.background='var(--primary-dark)'"
+                            onmouseout="this.style.background='var(--primary-color)'"
+                            title="Update CAPID in Google Workspace">
+                      Update CAPID
+                    </button>
+                  </div>
+                  <button onclick='toggleReserved(${JSON.stringify(primaryEmail)}, "mark")' 
+                          style="padding: 4px 12px; background: var(--accent-color); color: #000000; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); width: fit-content;"
+                          onmouseover="this.style.background='var(--text-muted)'; this.style.color='#000000'"
+                          onmouseout="this.style.background='var(--accent-color)'; this.style.color='#000000'"
+                          title="Mark as Reserved Account (aliases, test accounts, etc.)">
+                    Reserved Account
+                  </button>
+                </div>
+              `;
+            }
+          }
+          
+          const message = data.message + (data.capid_in_capwatch ? ' (Found in CAPWATCH)' : ' (Not in CAPWATCH)');
+          showModal('Success', message, {});
+        } else {
+          showModal('Error', 'Error: ' + data.message, {
+            onOk: () => { input.disabled = false; }
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        showModal('Error', 'Error setting CAPID: ' + error.message, {
+          onOk: () => { input.disabled = false; }
+        });
+      });
+    }
+
+    function updateCAPID(primaryEmail, currentCAPID) {
+      showModal(
+        'Update CAPID',
+        `Update CAPID in Google Workspace for ${primaryEmail}\n\nCurrent CAPID: ${currentCAPID}`,
+        {
+          prompt: true,
+          placeholder: 'Enter new CAPID',
+          defaultValue: currentCAPID,
+          confirm: true,
+          confirmText: 'Update',
+          cancelText: 'Cancel',
+          onConfirm: (newCAPID) => {
+            if (!newCAPID) {
+              return; // User cancelled
+            }
+            
+            const capid = newCAPID.trim();
+            
+            if (!/^\d+$/.test(capid)) {
+              showModal('Invalid CAPID', 'CAPID must be numeric', {});
+              return;
+            }
+            
+            const formData = new FormData();
+            formData.append('primary_email', primaryEmail);
+            formData.append('capid', capid);
+            
+            fetch('{{ url_for("admin.set_discrepancy_capid") }}', {
+              method: 'POST',
+              body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.status === 'ok') {
+                // Clear all CAPID input fields
+                const allInputs = document.querySelectorAll('input[id^="capid-input-"]');
+                allInputs.forEach(inp => inp.value = '');
+                
+                // Update the row to show the updated CAPID
+                const row = document.querySelector(`tr[data-email="${primaryEmail}"]`);
+                if (row) {
+                  const capidCell = row.querySelector('td:nth-child(3)'); // CAPID is the 3rd column
+                  if (capidCell) {
+                    // Update the CAPID display
+                    const capidSpan = capidCell.querySelector('div > div > span');
+                    if (capidSpan) {
+                      capidSpan.textContent = capid;
+                    }
+                    // Update the onclick handler for the Update button
+                    const updateBtn = capidCell.querySelector('button[onclick^="updateCAPID"]');
+                    if (updateBtn) {
+                      updateBtn.setAttribute('onclick', `updateCAPID(${JSON.stringify(primaryEmail)}, ${JSON.stringify(capid)})`);
+                    }
+                  }
+                }
+                
+                const message = data.message + (data.capid_in_capwatch ? ' (Found in CAPWATCH)' : ' (Not in CAPWATCH)');
+                showModal('Success', message, {});
+              } else {
+                showModal('Error', 'Error: ' + data.message, {});
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showModal('Error', 'Error updating CAPID: ' + error.message, {});
+            });
+          }
+        }
+      );
+    }
+
+    function toggleReserved(primaryEmail, action) {
+      const actionText = action === 'mark' ? 'mark as reserved' : 'unmark as reserved';
+      
+      showModal(
+        'Confirm Action',
+        `Are you sure you want to ${actionText} ${primaryEmail}?`,
+        {
+          confirm: true,
+          confirmText: 'Yes',
+          cancelText: 'Cancel',
+          onConfirm: () => {
+            const formData = new FormData();
+            formData.append('primary_email', primaryEmail);
+            formData.append('action', action);
+            
+            fetch('{{ url_for("admin.toggle_reserved_account") }}', {
+              method: 'POST',
+              body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.status === 'ok') {
+                showModal('Success', data.message, {
+                  onOk: () => window.location.reload()
+                });
+              } else {
+                showModal('Error', 'Error: ' + data.message, {});
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showModal('Error', 'Error toggling reserved status: ' + error.message, {});
+            });
+          }
+        }
+      );
+    }
+
+    {% endif %}
+    
+    function suspendUser(primaryEmail, userName) {
+      console.log('[DEBUG] suspendUser called', { primaryEmail, userName });
+      console.log('[DEBUG] suspendUser function exists:', typeof suspendUser);
+      
+      showModal(
+        'Suspend User',
+        `Are you sure you want to suspend ${userName} (${primaryEmail})?\n\nType "YES" in all caps to confirm:`,
+        {
+          requireText: 'YES',
+          placeholder: 'Type YES to confirm',
+          confirmText: 'Suspend',
+          cancelText: 'Cancel',
+          onConfirm: () => {
+            console.log('[DEBUG] onConfirm called for suspendUser', { primaryEmail, userName });
+            const formData = new FormData();
+            formData.append('primary_email', primaryEmail);
+            
+            console.log('[DEBUG] Sending suspend request', { primaryEmail, url: '{{ url_for("admin.suspend_user") }}' });
+            
+            fetch('{{ url_for("admin.suspend_user") }}', {
+              method: 'POST',
+              body: formData
+            })
+            .then(response => {
+              console.log('[DEBUG] Response received', { status: response.status, ok: response.ok });
+              if (!response.ok) {
+                return response.json().then(data => {
+                  console.log('[DEBUG] Response not OK', data);
+                  throw new Error(data.message || 'Failed to suspend user');
+                });
+              }
+              return response.json();
+            })
+            .then(data => {
+              console.log('[DEBUG] Response data received', data);
+              if (data.status === 'ok') {
+                // Update the row immediately to show suspended status
+                const row = document.querySelector(`tr[data-email="${primaryEmail.toLowerCase()}"]`);
+                if (row) {
+                  // Get CAPID from the current CAPID cell (might be in a span or input)
+                  const capidCell = row.querySelector('td:nth-child(3)');
+                  let displayCapid = '';
+                  if (capidCell) {
+                    const capidSpan = capidCell.querySelector('span');
+                    const capidInput = capidCell.querySelector('input');
+                    if (capidSpan) {
+                      displayCapid = capidSpan.textContent.trim();
+                    } else if (capidInput) {
+                      displayCapid = capidInput.value.trim();
+                    } else {
+                      // Try to get from row data attribute
+                      displayCapid = row.getAttribute('data-capid') || '';
+                    }
+                    // Clean up: remove 'n/a' or empty
+                    if (displayCapid.toLowerCase() === 'n/a' || displayCapid === '') {
+                      displayCapid = '';
+                    }
+                  }
+                  
+                  // Update the CAPID cell to remove management options (suspended users show CAPID only)
+                  if (capidCell) {
+                    capidCell.innerHTML = displayCapid || '';
+                  }
+                  
+                  // Update the status cell to show Suspended badge (clickable for superadmin)
+                  const statusCell = row.querySelector('td:last-child');
+                  if (statusCell) {
+                    const isAdminOrSuperAdmin = {{ 'true' if is_admin_or_superadmin else 'false' }};
+                    if (isAdminOrSuperAdmin) {
+                      statusCell.innerHTML = `<span class="status-badge suspended" style="cursor: pointer;" onclick='unsuspendUser(${JSON.stringify(primaryEmail)}, ${JSON.stringify(userName)})' title="Click to unsuspend this user">Suspended</span>`;
+                    } else {
+                      statusCell.innerHTML = `<span class="status-badge suspended">Suspended</span>`;
+                    }
+                  }
+                  
+                  // Update row data attribute for suspended status
+                  row.setAttribute('data-suspended', 'true');
+                  
+                  // Make sure the row is visible (in case it was hidden by filter)
+                  row.style.display = '';
+                }
+                
+                showModal('Success', data.message, {
+                  onOk: () => {
+                    // Don't reload - let the user see the updated row
+                    // The row is now correctly showing "Suspended" status
+                  }
+                });
+              } else {
+                showModal('Error', 'Error: ' + data.message, {});
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showModal('Error', 'Error suspending user: ' + error.message, {});
+            });
+          }
+        }
+      );
+    }
+
+    function unsuspendUser(primaryEmail, userName) {
+      showModal(
+        'Unsuspend User',
+        `Are you sure you want to unsuspend ${userName} (${primaryEmail})?\n\nType "YES" in all caps to confirm:`,
+        {
+          requireText: 'YES',
+          placeholder: 'Type YES to confirm',
+          confirmText: 'Unsuspend',
+          cancelText: 'Cancel',
+          onConfirm: () => {
+            const formData = new FormData();
+            formData.append('primary_email', primaryEmail);
+            
+            fetch('{{ url_for("admin.unsuspend_user") }}', {
+              method: 'POST',
+              body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.status === 'ok') {
+                // Update the row immediately to show active status
+                const row = document.querySelector(`tr[data-email="${primaryEmail.toLowerCase()}"]`);
+                if (row) {
+                  const isSuperAdmin = {{ 'true' if is_superadmin else 'false' }};
+                  const isAdminOrSuperAdmin = {{ 'true' if is_admin_or_superadmin else 'false' }};
+                  
+                  // Get CAPID from row data attribute
+                  const capidValue = row.getAttribute('data-capid') || '';
+                  const hasCapid = capidValue && capidValue !== 'n/a' && capidValue !== '';
+                  
+                  // Generate a unique input ID (use timestamp to ensure uniqueness)
+                  const inputId = `capid-input-${Date.now()}`;
+                  
+                  // Update the CAPID cell based on whether user has CAPID
+                  const capidCell = row.querySelector('td:nth-child(3)');
+                  if (capidCell && isSuperAdmin) {
+                    if (hasCapid) {
+                      // User has CAPID - show Update CAPID UI
+                      capidCell.innerHTML = `
+                        <div style="display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1; max-width: 100%;">
+                          <div style="display: flex; align-items: center; gap: 8px; position: relative; z-index: 1;">
+                            <span>${capidValue}</span>
+                            <button onclick='updateCAPID(${JSON.stringify(primaryEmail)}, ${JSON.stringify(capidValue)})' 
+                                    style="padding: 4px 12px; background: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); position: relative; z-index: 1;"
+                                    onmouseover="this.style.background='var(--primary-dark)'"
+                                    onmouseout="this.style.background='var(--primary-color)'"
+                                    title="Update CAPID in Google Workspace">
+                              Update CAPID
+                            </button>
+                          </div>
+                          <button onclick='toggleReserved(${JSON.stringify(primaryEmail)}, "mark")' 
+                                  style="padding: 4px 12px; background: var(--accent-color); color: #000000; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); width: fit-content; position: relative; z-index: 1;"
+                                  onmouseover="this.style.background='var(--text-muted)'; this.style.color='#000000'"
+                                  onmouseout="this.style.background='var(--accent-color)'; this.style.color='#000000'"
+                                  title="Mark as Reserved Account (aliases, test accounts, etc.)">
+                            Reserved Account
+                          </button>
+                        </div>
+                      `;
+                    } else {
+                      // User has no CAPID - show Set CAPID UI
+                      capidCell.innerHTML = `
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                          <div style="display: flex; align-items: center; gap: 8px;">
+                            <input type="text" 
+                                   id="${inputId}" 
+                                   placeholder="Enter CAPID" 
+                                   style="width: 100px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 0.9em;"
+                                   onkeypress='if(event.key === "Enter") setCAPID(${JSON.stringify(primaryEmail)}, "${inputId}")'>
+                            <button onclick='setCAPID(${JSON.stringify(primaryEmail)}, "${inputId}")' 
+                                    style="padding: 4px 12px; background: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition);"
+                                    onmouseover="this.style.background='var(--primary-dark)'"
+                                    onmouseout="this.style.background='var(--primary-color)'">
+                              Set CAPID
+                            </button>
+                          </div>
+                          <button onclick='toggleReserved(${JSON.stringify(primaryEmail)}, "mark")' 
+                                  style="padding: 4px 12px; background: var(--accent-color); color: #000000; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; transition: var(--transition); width: fit-content;"
+                                  onmouseover="this.style.background='var(--text-muted)'; this.style.color='#000000'"
+                                  onmouseout="this.style.background='var(--accent-color)'; this.style.color='#000000'"
+                                  title="Mark as Reserved Account (aliases, test accounts, etc.)">
+                            Reserved Account
+                          </button>
+                        </div>
+                      `;
+                    }
+                  } else if (capidCell && !isSuperAdmin) {
+                    // Non-superadmin: just show CAPID if exists
+                    capidCell.innerHTML = hasCapid ? capidValue : '';
+                  }
+                  
+                  // Update the status cell to show Active badge (clickable for admin or superadmin)
+                  const statusCell = row.querySelector('td:last-child');
+                  if (statusCell) {
+                    const isAdminOrSuperAdmin = {{ 'true' if is_admin_or_superadmin else 'false' }};
+                    if (isAdminOrSuperAdmin) {
+                      statusCell.innerHTML = `<span class="status-badge active" 
+                        onclick='console.log("[DEBUG] Active badge clicked for", ${JSON.stringify(primaryEmail)}); suspendUser(${JSON.stringify(primaryEmail)}, ${JSON.stringify(userName)});' 
+                        title="Click to suspend this user"
+                        style="cursor: pointer; pointer-events: auto;"
+                        data-email="${primaryEmail}"
+                        data-debug="active-badge">Active</span>`;
+                    } else {
+                      statusCell.innerHTML = `<span class="status-badge active" style="cursor: default;">Active</span>`;
+                    }
+                  }
+                  
+                  // Update row data attribute for active status
+                  row.removeAttribute('data-suspended');
+                  
+                  // Make sure the row is visible (in case it was hidden by filter)
+                  row.style.display = '';
+                }
+                
+                showModal('Success', data.message, {
+                  onOk: () => {
+                    // Don't reload - let the user see the updated row
+                    // The row is now correctly showing "Active" status with CAPID management options
+                  }
+                });
+              } else {
+                showModal('Error', 'Error: ' + data.message, {});
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showModal('Error', 'Error unsuspending user: ' + error.message, {});
+            });
+          }
+        }
+      );
+    }
+
+    // Search/Filter Function
+    function filterTable() {
+      const searchInput = document.getElementById('search-input');
+      const filter = searchInput.value.toLowerCase();
+      const table = document.getElementById('discrepancy-table');
+      const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+      let visibleCount = 0;
+      
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const email = row.getAttribute('data-email') || '';
+        const capid = row.getAttribute('data-capid') || '';
+        const name = row.getAttribute('data-name') || '';
+        
+        if (email.includes(filter) || capid.includes(filter) || name.includes(filter)) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      }
+      
+      // Update count display if it exists
+      const countElement = document.querySelector('.count-display');
+      if (countElement) {
+        countElement.textContent = `Showing ${visibleCount} of ${rows.length} accounts`;
+      }
+    }
+  </script>
+    <!-- Global Footer -->
+    <footer style="
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #404040;
+      padding: 20px 0;
+      width: 100%;
+      text-align: center;
+      color: white;
+      z-index: 1000;
+    ">
+      <div style="font-size: 0.75em; margin-bottom: 3px;">
+        CAPWATCH Google Workspace Dashboard
+      </div>
+      <div style="font-size: 0.65em; color: #d0d0d0;">
+        by Maj Jayson Hansen (621633)
+      </div>
+    </footer>
+  </body>
+</html>
+

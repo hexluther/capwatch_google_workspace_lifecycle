@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="UTF-8">
+{% include 'includes/csrf_protect.html' %}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activity Log - CAPWATCH Google Workspace</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+    .container { max-width: 1400px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    h1 { color: #333; margin-bottom: 20px; }
+    
+    .btn {
+      display: inline-block;
+      padding: 8px 16px;
+      margin: 4px;
+      background: #d3d3d3;
+      color: #333;
+      text-decoration: none;
+      border-radius: 4px;
+      font-weight: normal;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: #007bff; color: white; }
+    
+    .filter-section {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 20px 0;
+    }
+    .filter-row {
+      display: flex;
+      gap: 15px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 200px;
+    }
+    .filter-group label {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #333;
+      font-size: 0.9em;
+    }
+    .filter-group input,
+    .filter-group select {
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 0.95em;
+    }
+    
+    .stats {
+      background: #e7f3ff;
+      padding: 10px 15px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 0.95em;
+      color: #004085;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    th { background-color: #f8f9fa; font-weight: bold; cursor: pointer; user-select: none; }
+    th:hover { background-color: #e9ecef; }
+    tr:nth-child(even) { background-color: #f9f9f9; }
+    tr:hover { background-color: #f0f8ff; }
+    
+    .timestamp { font-size: 0.9em; color: #666; }
+    .activity-type { 
+      display: inline-block; 
+      padding: 2px 6px; 
+      border-radius: 3px; 
+      font-size: 0.8em; 
+      font-weight: bold;
+    }
+    .activity-credential_reset { background: #fff3cd; color: #856404; }
+    .activity-provision { background: #d4edda; color: #155724; }
+    .activity-sync { background: #cce5ff; color: #004085; }
+    .activity-template_edit { background: #f8d7da; color: #721c24; }
+    .activity-login { background: #d1ecf1; color: #0c5460; }
+    .activity-logout { background: #e2e3e5; color: #383d41; }
+    .activity-capwatch_update { background: #e7f3ff; color: #004085; }
+    .activity-provision_account_created { background: #d1ecf1; color: #0c5460; }
+    .activity-provision_completed { background: #d4edda; color: #155724; }
+    .activity-ou_move { background: #fff3cd; color: #856404; }
+    .activity-ou_move_undo { background: #d1ecf1; color: #0c5460; }
+    .activity-ou_move_confirm { background: #ffeaa7; color: #856404; }
+    
+    .description { font-weight: 500; }
+    .admin-email { color: #0066cc; font-weight: 500; }
+    
+    .no-logs { text-align: center; padding: 40px; color: #666; font-style: italic; }
+    
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+      padding: 15px 0;
+    }
+    .pagination a,
+    .pagination span {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      text-decoration: none;
+      color: #333;
+    }
+    .pagination a:hover {
+      background: #007bff;
+      color: white;
+      border-color: #007bff;
+    }
+    .pagination .current {
+      background: #007bff;
+      color: white;
+      border-color: #007bff;
+      font-weight: bold;
+    }
+    .pagination .disabled {
+      color: #ccc;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Activity Log</h1>
+  
+  <a href="{{ url_for('admin.admin_logs') }}" class="btn"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Admin Logs</a>
+  
+  <div class="stats">
+    <strong>Showing {{ logs|length }} of {{ total_logs }}</strong> activities from the last 30 days
+  </div>
+  
+  <!-- Search Filters -->
+  <div class="filter-section">
+    <form method="get" action="{{ url_for('admin.activity_log') }}">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label for="admin">Admin Email:</label>
+          <input type="text" id="admin" name="admin" value="{{ admin_filter }}" placeholder="Search by admin email...">
+        </div>
+        
+        <div class="filter-group">
+          <label for="type">Activity Type:</label>
+          <select id="type" name="type">
+            <option value="">All Types</option>
+            {% for activity_type in activity_types %}
+            <option value="{{ activity_type }}" {% if type_filter == activity_type %}selected{% endif %}>
+              {{ activity_type.replace('_', ' ').title() }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        
+        {% if is_superadmin %}
+        <div class="filter-group">
+          <label for="ip">IP Address:</label>
+          <input type="text" id="ip" name="ip" value="{{ ip_filter }}" placeholder="Search by IP...">
+        </div>
+        {% endif %}
+        
+        <div class="filter-group">
+          <label>&nbsp;</label>
+          <div>
+            <button type="submit" class="btn">Apply Filters</button>
+            <a href="{{ url_for('admin.activity_log') }}" class="btn">Clear</a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Preserve sorting when filtering -->
+      <input type="hidden" name="sort_by" value="{{ sort_by }}">
+      <input type="hidden" name="order" value="{{ order }}">
+    </form>
+  </div>
+
+  {% if logs %}
+  <table>
+    <thead>
+      <tr>
+        <th onclick="location.href='{{ url_for('admin.activity_log', sort_by='timestamp', order=next_order if sort_by == 'timestamp' else 'desc', admin=admin_filter, type=type_filter, ip=ip_filter, page=page) }}'">
+          Timestamp {% if sort_by == 'timestamp' %}{{ '↓' if order == 'desc' else '↑' }}{% endif %}
+        </th>
+        <th onclick="location.href='{{ url_for('admin.activity_log', sort_by='admin_email', order=next_order if sort_by == 'admin_email' else 'asc', admin=admin_filter, type=type_filter, ip=ip_filter, page=page) }}'">
+          Admin {% if sort_by == 'admin_email' %}{{ '↓' if order == 'desc' else '↑' }}{% endif %}
+        </th>
+        <th onclick="location.href='{{ url_for('admin.activity_log', sort_by='activity_type', order=next_order if sort_by == 'activity_type' else 'asc', admin=admin_filter, type=type_filter, ip=ip_filter, page=page) }}'">
+          Type {% if sort_by == 'activity_type' %}{{ '↓' if order == 'desc' else '↑' }}{% endif %}
+        </th>
+        <th>Description</th>
+        {% if is_superadmin %}
+        <th>IP Address</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td class="timestamp">{{ log.timestamp | format_datetime }}</td>
+        <td class="admin-email">{{ log.admin_email }}</td>
+        <td>
+          <span class="activity-type activity-{{ log.activity_type }}">
+            {{ log.activity_type.replace('_', ' ').title() }}
+          </span>
+        </td>
+        <td class="description">{{ log.description }}</td>
+        {% if is_superadmin %}
+        <td>{{ log.ip_address or '' }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <div class="pagination">
+    {% if page > 1 %}
+      <a href="{{ url_for('admin.activity_log', page=1, sort_by=sort_by, order=order, admin=admin_filter, type=type_filter, ip=ip_filter) }}">« First</a>
+      <a href="{{ url_for('admin.activity_log', page=page-1, sort_by=sort_by, order=order, admin=admin_filter, type=type_filter, ip=ip_filter) }}">‹ Previous</a>
+    {% else %}
+      <span class="disabled">« First</span>
+      <span class="disabled">‹ Previous</span>
+    {% endif %}
+    
+    <span class="current">Page {{ page }} of {{ total_pages }}</span>
+    
+    {% if page < total_pages %}
+      <a href="{{ url_for('admin.activity_log', page=page+1, sort_by=sort_by, order=order, admin=admin_filter, type=type_filter, ip=ip_filter) }}">Next ›</a>
+      <a href="{{ url_for('admin.activity_log', page=total_pages, sort_by=sort_by, order=order, admin=admin_filter, type=type_filter, ip=ip_filter) }}">Last »</a>
+    {% else %}
+      <span class="disabled">Next ›</span>
+      <span class="disabled">Last »</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  
+  {% else %}
+  <div class="no-logs">
+    <p>No activities found matching your filters in the last 30 days.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+</body>
+</html>

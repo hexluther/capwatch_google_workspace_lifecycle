@@ -1,0 +1,544 @@
+{# templates/admin_system_settings.html #}
+<!doctype html>
+<html lang="en">
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Settings - CAPWATCH Google Workspace</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .page-title {
+      margin: 0 0 8px 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .intro {
+      color: var(--text-muted);
+      margin: 0 0 20px 0;
+      font-size: 0.95em;
+    }
+
+    .intro code {
+      background: var(--secondary-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    .btn-save {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+      min-width: 220px;
+    }
+
+    .btn-save:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: white;
+    }
+
+    .info-box {
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid var(--primary-color);
+      padding: 16px;
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      color: var(--text-color);
+    }
+
+    [data-theme="dark"] .info-box {
+      background: rgba(99, 102, 241, 0.2);
+    }
+
+    .notice-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--warning-color);
+      padding: 16px;
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      color: var(--text-color);
+    }
+
+    [data-theme="dark"] .notice-box {
+      background: rgba(245, 158, 11, 0.18);
+    }
+
+    .notice-box strong {
+      color: var(--warning-color);
+    }
+
+    .flash {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+
+    .flash.success {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--success-color);
+      color: var(--success-color);
+    }
+
+    .flash.error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid var(--accent-color);
+      color: var(--accent-color);
+    }
+
+    .section {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .section h2 {
+      margin: 0 0 6px 0;
+      font-size: 1.15em;
+      color: var(--text-color);
+    }
+
+    .section p.desc {
+      margin: 0 0 20px 0;
+      color: var(--text-muted);
+      font-size: 0.92em;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 0.95em;
+      color: var(--text-color);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      background: var(--secondary-color);
+      color: var(--text-color);
+      font-size: 0.95em;
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .field input,
+    [data-theme="dark"] .field select,
+    [data-theme="dark"] .field textarea {
+      background: var(--bg-color);
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .field textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .field .help {
+      margin-top: 6px;
+      color: var(--text-muted);
+      font-size: 0.85em;
+    }
+
+    .actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .footnote {
+      color: var(--text-muted);
+      font-size: 0.85em;
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      z-index: 1000;
+      font-size: 24px;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    .theme-toggle::before {
+      content: '☀️';
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        margin: 0;
+        border-radius: 0;
+      }
+
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      .toolbar,
+      .actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme" type="button"></button>
+
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(36)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1 class="page-title">System Settings</h1>
+      <p class="intro">
+        Values saved here are stored in MongoDB and override matching entries in <code>.env</code>.
+        Restart the app after changing OAuth client values.
+      </p>
+
+      <div class="notice-box">
+        <strong>SUPERADMIN_EMAILS</strong> is always read from <code>.env</code> only and is not editable here.
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="info-box">
+        <strong>How settings work:</strong> On first startup, values are copied from <code>.env</code> into MongoDB.
+        After you save here, the database copy takes precedence. Infrastructure keys (Mongo, Flask secret, superadmin list) stay in <code>.env</code>.
+      </div>
+
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back">
+          <i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard
+        </a>
+      </div>
+
+      <form method="post" action="{{ url_for('admin_settings.save_system_settings') }}">
+        {% for group in groups %}
+        <section class="section">
+          <h2>{{ group.title }}</h2>
+          {% if group.description %}
+          <p class="desc">{{ group.description }}</p>
+          {% endif %}
+
+          {% for field in group.fields %}
+          <div class="field">
+            <label for="{{ field.key }}">{{ field.label }}</label>
+            {% if field.type == 'textarea' %}
+            <textarea id="{{ field.key }}" name="{{ field.key }}">{{ values.get(field.key, '') }}</textarea>
+            {% elif field.type == 'select' %}
+            <select id="{{ field.key }}" name="{{ field.key }}">
+              {% for choice in field.choices %}
+              <option value="{{ choice }}" {% if (values.get(field.key)|string) == choice %}selected{% endif %}>{{ choice }}</option>
+              {% endfor %}
+            </select>
+            {% elif field.type == 'number' %}
+            <input type="number" id="{{ field.key }}" name="{{ field.key }}" value="{{ values.get(field.key, '') }}" min="0">
+            {% elif field.type == 'password' %}
+            <input type="password" id="{{ field.key }}" name="{{ field.key }}" value="{{ values.get(field.key, '') }}" autocomplete="off">
+            {% else %}
+            <input type="text" id="{{ field.key }}" name="{{ field.key }}" value="{{ values.get(field.key, '') }}">
+            {% endif %}
+            {% if field.help %}
+            <div class="help">{{ field.help }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </section>
+        {% endfor %}
+
+        <div class="actions">
+          <button type="submit" class="btn btn-save">Save Settings</button>
+          <span class="footnote">Changes apply immediately for most settings.</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+  </script>
+
+  <footer style="
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0a0a0a;
+    border-top: 1px solid #404040;
+    padding: 20px 0;
+    width: 100%;
+    text-align: center;
+    color: white;
+    z-index: 1000;
+  ">
+    <div style="font-size: 0.75em; margin-bottom: 3px;">
+      CAPWATCH Google Workspace Dashboard
+    </div>
+    <div style="font-size: 0.65em; color: #d0d0d0;">
+      by Maj Jayson Hansen (621633)
+    </div>
+  </footer>
+</body>
+</html>

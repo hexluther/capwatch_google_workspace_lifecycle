@@ -1,0 +1,396 @@
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Admin Logs</title>
+  <style>
+    :root {
+      --primary-color: #6366f1;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --radius: 8px;
+    }
+    [data-theme="dark"] {
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+    }
+    .global-header {
+      background: var(--primary-color);
+      color: white;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+    .global-header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .global-header .user-info { display: flex; align-items: center; gap: 12px; }
+    .global-header .user-info img { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); }
+    .global-header .user-role {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .global-header .logout-btn {
+      background: var(--accent-color);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 12px;
+    }
+    body {
+      margin: 0;
+      padding: 16px 20px 40px;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      background: var(--bg-color);
+      color: var(--text-color);
+    }
+    h1 { font-size: 1.6em; margin: 16px 0; }
+    h2 { font-size: 1.2em; margin: 0 0 8px; }
+    .toolbar { margin-bottom: 16px; }
+    .toolbar a {
+      display: inline-block;
+      padding: 8px 16px;
+      font-size: 0.95em;
+      border-radius: 4px;
+      text-decoration: none;
+      color: #fff;
+      background: #dc3545;
+    }
+    .btn-row { margin-bottom: 20px; }
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      margin: 4px 8px 4px 0;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      text-decoration: none;
+      color: #333;
+      font-size: 0.95em;
+      min-width: 180px;
+      text-align: center;
+    }
+    .btn:hover { background: #007bff; color: #fff; }
+    .section {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 0.9em;
+      margin: 0 0 12px;
+      max-width: 900px;
+    }
+    .list-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 0.92em;
+    }
+    .list-table th, .list-table td {
+      border: 1px solid var(--border-color);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .list-table th { background: rgba(99, 102, 241, 0.12); }
+    .list-table tr:nth-child(even) { background: rgba(0,0,0,0.02); }
+    .inline-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .inline-form input {
+      padding: 6px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 0.92em;
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+    .inline-form input[type="text"] { min-width: 120px; }
+    .inline-form input.wide { min-width: 220px; }
+    .btn-sm {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.88em;
+      font-weight: 600;
+    }
+    .btn-add { background: var(--success-color); color: #fff; }
+    .btn-del { background: var(--accent-color); color: #fff; }
+    .btn-save { background: var(--primary-color); color: #fff; }
+    .btn-sm:disabled { opacity: 0.5; cursor: not-allowed; }
+    .readonly-note {
+      background: #fff3cd;
+      color: #664d03;
+      border: 1px solid #ffecb5;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      font-size: 0.9em;
+    }
+    #status-msg {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 18px;
+      border-radius: 6px;
+      display: none;
+      max-width: 360px;
+      z-index: 1000;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    #status-msg.ok { display: block; background: #d1e7dd; color: #0f5132; }
+    #status-msg.err { display: block; background: #f8d7da; color: #842029; }
+    .empty-row td { color: var(--text-muted); font-style: italic; }
+    .count-badge {
+      font-size: 0.85em;
+      color: var(--text-muted);
+      font-weight: normal;
+    }
+  </style>
+</head>
+<body>
+  <div class="global-header">
+    <h1>CAPWATCH Google Workspace Dashboard</h1>
+    <div class="user-info">
+      <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+      <span>{{ current_user.email }}</span>
+      <span class="user-role">{{ user_role }}</span>
+      <a href="{{ url_for('auth.logout') }}" class="logout-btn">Log Out</a>
+    </div>
+  </div>
+
+  <h1>Admin Logs</h1>
+
+  <div class="toolbar">
+    <a href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard</a>
+  </div>
+
+  <div class="btn-row">
+    <a href="{{ url_for('admin.activity_log') }}" class="btn">Activity Log</a>
+    <a href="{{ url_for('admin.admin_sessions') }}" class="btn">Active Admin Sessions</a>
+    <a href="{{ url_for('admin.bulk_operations_log') }}" class="btn">Bulk Operations Log</a>
+    <a href="{{ url_for('admin.credential_reset_logs') }}" class="btn">Credential Reset Logs</a>
+    <a href="{{ url_for('admin.failed_operations_log') }}" class="btn">Failed Operations Log</a>
+    <a href="{{ url_for('admin.system_changes_log') }}" class="btn">System Changes Log</a>
+  </div>
+
+  {% if not can_edit_member_lists %}
+  <div class="readonly-note">Member list settings are view-only for your role. Contact a full admin to make changes.</div>
+  {% endif %}
+
+  <div class="section" id="section-ignored">
+    <h2>Ignored CAPIDs <span class="count-badge">({{ ignored_capids|length }})</span></h2>
+    <p class="section-desc">
+      Members on this list are skipped during sync and provisioning (former <code>capid_ignore.csv</code>).
+    </p>
+    <table class="list-table">
+      <thead>
+        <tr><th>CAPID</th><th>Note</th>{% if can_edit_member_lists %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for row in ignored_capids %}
+        <tr data-capid="{{ row.capid }}">
+          <td>{{ row.capid }}</td>
+          <td>{{ row.note or '' }}</td>
+          {% if can_edit_member_lists %}
+          <td><button type="button" class="btn-sm btn-del" onclick="removeIgnored('{{ row.capid }}')">Remove</button></td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr class="empty-row"><td colspan="{% if can_edit_member_lists %}3{% else %}2{% endif %}">No ignored CAPIDs</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if can_edit_member_lists %}
+    <div class="inline-form">
+      <input type="text" id="ignore-capid" placeholder="CAPID" inputmode="numeric" pattern="[0-9]*">
+      <input type="text" id="ignore-note" placeholder="Note (optional)" class="wide">
+      <button type="button" class="btn-sm btn-add" onclick="addIgnored()">Add CAPID</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="section" id="section-nicknames">
+    <h2>Nickname overrides <span class="count-badge">({{ nicknames|length }})</span></h2>
+    <p class="section-desc">
+      Fixed nicknames used for matching when CAPWATCH legal first name should not drive workspace name
+      (former <code>no_namechange.csv</code>).
+    </p>
+    <table class="list-table">
+      <thead>
+        <tr><th>CAPID</th><th>Nickname</th>{% if can_edit_member_lists %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for row in nicknames %}
+        <tr>
+          <td>{{ row.capid }}</td>
+          <td>{{ row.nickname }}</td>
+          {% if can_edit_member_lists %}
+          <td><button type="button" class="btn-sm btn-del" onclick="removeNickname('{{ row.capid }}')">Remove</button></td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr class="empty-row"><td colspan="{% if can_edit_member_lists %}3{% else %}2{% endif %}">No nickname overrides</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if can_edit_member_lists %}
+    <div class="inline-form">
+      <input type="text" id="nick-capid" placeholder="CAPID" inputmode="numeric">
+      <input type="text" id="nick-name" placeholder="Nickname" class="wide">
+      <button type="button" class="btn-sm btn-save" onclick="saveNickname()">Save</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="section" id="section-reserved">
+    <h2>Reserved match emails <span class="count-badge">({{ reserved_emails|length }})</span></h2>
+    <p class="section-desc">
+      CAPWATCH contact emails treated as reserved during member-to-workspace matching
+      (former <code>reserved_names.csv</code>). Not the same as reserved workspace accounts on the Discrepancy page.
+    </p>
+    <table class="list-table">
+      <thead>
+        <tr><th>Email</th><th>Note</th>{% if can_edit_member_lists %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for row in reserved_emails %}
+        <tr>
+          <td>{{ row.email }}</td>
+          <td>{{ row.note or '' }}</td>
+          {% if can_edit_member_lists %}
+          <td><button type="button" class="btn-sm btn-del" onclick="removeReserved('{{ row.email }}')">Remove</button></td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr class="empty-row"><td colspan="{% if can_edit_member_lists %}3{% else %}2{% endif %}">No reserved emails</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if can_edit_member_lists %}
+    <div class="inline-form">
+      <input type="email" id="reserved-email" placeholder="email@{{ workspace_domain }}" class="wide">
+      <input type="text" id="reserved-note" placeholder="Note (optional)">
+      <button type="button" class="btn-sm btn-add" onclick="addReserved()">Add email</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div id="status-msg"></div>
+
+  {% if can_edit_member_lists %}
+  <script>
+    const urls = {
+      ignored: "{{ url_for('admin.member_list_ignored') }}",
+      nickname: "{{ url_for('admin.member_list_nickname') }}",
+      reserved: "{{ url_for('admin.member_list_reserved_email') }}"
+    };
+
+    function showStatus(msg, ok) {
+      const el = document.getElementById('status-msg');
+      el.textContent = msg;
+      el.className = ok ? 'ok' : 'err';
+      setTimeout(() => { el.className = ''; el.textContent = ''; }, 4000);
+    }
+
+    async function postForm(url, fields) {
+      const body = new URLSearchParams(fields);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.status !== 'ok') {
+        throw new Error(data.message || 'Request failed');
+      }
+      return data;
+    }
+
+    async function addIgnored() {
+      try {
+        await postForm(urls.ignored, {
+          action: 'add',
+          capid: document.getElementById('ignore-capid').value,
+          note: document.getElementById('ignore-note').value
+        });
+        location.reload();
+      } catch (e) { showStatus(e.message, false); }
+    }
+
+    async function removeIgnored(capid) {
+      if (!confirm('Remove CAPID ' + capid + ' from ignore list?')) return;
+      try {
+        await postForm(urls.ignored, { action: 'remove', capid });
+        location.reload();
+      } catch (e) { showStatus(e.message, false); }
+    }
+
+    async function saveNickname() {
+      try {
+        await postForm(urls.nickname, {
+          action: 'save',
+          capid: document.getElementById('nick-capid').value,
+          nickname: document.getElementById('nick-name').value
+        });
+        location.reload();
+      } catch (e) { showStatus(e.message, false); }
+    }
+
+    async function removeNickname(capid) {
+      if (!confirm('Remove nickname override for CAPID ' + capid + '?')) return;
+      try {
+        await postForm(urls.nickname, { action: 'remove', capid });
+        location.reload();
+      } catch (e) { showStatus(e.message, false); }
+    }
+
+    async function addReserved() {
+      try {
+        await postForm(urls.reserved, {
+          action: 'add',
+          email: document.getElementById('reserved-email').value,
+          note: document.getElementById('reserved-note').value
+        });
+        location.reload();
+      } catch (e) { showStatus(e.message, false); }
+    }
+
+    async function removeReserved(email) {
+      if (!confirm('Remove ' + email + ' from reserved match list?')) return;
+      try {
+        await postForm(urls.reserved, { action: 'remove', email });
+        location.reload();
+      } catch (e) { showStatus(e.message, false); }
+    }
+  </script>
+  {% endif %}
+</body>
+</html>

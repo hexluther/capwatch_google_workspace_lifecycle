@@ -1,0 +1,1075 @@
+{# templates/admin_pending.html #}
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Pending Provision</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    .btn-send {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .btn-send:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: white;
+    }
+
+    .btn-create {
+      background: var(--success-color);
+      color: white;
+      border-color: var(--success-color);
+    }
+
+    .btn-create:hover {
+      background: #059669;
+      border-color: #059669;
+      color: white;
+    }
+
+    .btn-warning {
+      background: var(--warning-color);
+      color: #212529;
+      border-color: var(--warning-color);
+    }
+
+    .btn-warning:hover {
+      background: #d97706;
+      border-color: #d97706;
+      color: #212529;
+    }
+
+    /* PRESERVED: Selected row background color - theme-aware yellow highlight */
+    tbody tr.selected-row { 
+      background: #fff9a0 !important; /* Yellow highlight for light theme */
+    }
+    
+    [data-theme="dark"] tbody tr.selected-row {
+      background: rgba(255, 249, 160, 0.4) !important; /* More visible yellow for dark theme */
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--secondary-color);
+      font-weight: 600;
+      color: var(--text-color);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Alternating row background colors - theme-aware */
+    tbody tr:nth-child(odd) { 
+      background: rgba(99, 102, 241, 0.08); /* Light indigo tint */
+    }
+    tbody tr:nth-child(even) { 
+      background: rgba(139, 92, 246, 0.08); /* Light purple tint */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(odd) {
+      background: rgba(99, 102, 241, 0.15); /* Darker indigo for dark theme */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(even) {
+      background: rgba(139, 92, 246, 0.15); /* Darker purple for dark theme */
+    }
+
+    /* Styling for sortable headers */
+    th a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: normal;
+      transition: var(--transition);
+    }
+    th a:hover {
+      text-decoration: underline;
+      color: var(--primary-color);
+    }
+
+    .flash-container {
+      margin-bottom: 16px;
+    }
+    .flash-message {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+    .flash-message.success { 
+      background: #d1fae5; 
+      color: #065f46; 
+      border-left: 4px solid var(--success-color);
+    }
+    .flash-message.danger { 
+      background: #fee2e2; 
+      color: #991b1b; 
+      border-left: 4px solid var(--accent-color);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .alert-warning {
+      background: #fef3c7;
+      border: 1px solid var(--warning-color);
+      color: #92400e;
+    }
+
+    [data-theme="dark"] .alert-warning {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--warning-color);
+      color: #fbbf24;
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      z-index: 1000;
+      font-size: 24px;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    /* Sun/Moon Icons using CSS */
+    .theme-toggle::before {
+      content: '☀️';
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      table {
+        font-size: 0.9em;
+      }
+      
+      th, td {
+        padding: 8px;
+      }
+    }
+    
+    /* Custom Modal Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      backdrop-filter: blur(4px);
+    }
+    
+    .modal-overlay.show {
+      display: flex;
+    }
+    
+    .modal-dialog {
+      background: var(--card-bg);
+      padding: 32px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-hover);
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+      color: var(--text-color);
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .modal-dialog .modal-title {
+      font-size: 1.3em;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+    
+    .modal-dialog .modal-message {
+      margin-bottom: 24px;
+      line-height: 1.6;
+      color: var(--text-color);
+      white-space: pre-line;
+    }
+    
+    .modal-dialog .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    
+    .modal-dialog .modal-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 100px;
+    }
+    
+    .modal-dialog .modal-btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+    
+    .modal-dialog .modal-btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+    
+    .modal-dialog .modal-btn-secondary {
+      background: var(--text-muted);
+      color: white;
+    }
+    
+    .modal-dialog .modal-btn-secondary:hover {
+      background: var(--text-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-back" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1>Pending Provision <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ count }} members)</span></h1>
+
+  {# Show failed users count and reset option #}
+  {% set failed_count = pending | selectattr('status', 'equalto', 'PROVISION_FAILED') | list | length %}
+  {% if failed_count > 0 %}
+  <div class="alert alert-warning" style="background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 12px; border-radius: 6px; margin-bottom: 16px;">
+    <strong>⚠️ {{ failed_count }} users have PROVISION_FAILED status</strong>
+    <p style="margin: 8px 0 0 0; font-size: 0.9em;">
+      These users encountered errors during automated provisioning. 
+      <form method="POST" action="{{ url_for('admin.reset_failed_users') }}" style="display: inline;">
+        <button type="submit" style="background: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9em; margin-left: 8px;">
+          Reset Failed Users to UNMATCHED
+        </button>
+      </form>
+    </p>
+  </div>
+  {% endif %}
+
+  {# --- Flash messages --- #}
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="flash-message {{ category }}">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back">
+          <i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard
+        </a>
+        {% if is_admin_helper %}
+        <span style="color: var(--text-muted); font-style: italic;">View Only - Helper Access</span>
+        {% endif %}
+
+        <span style="color: var(--text-color); font-weight: 600;">Track:</span>
+        <a href="{{ url_for('admin.review_pending', sort_by=sort_by, order=order, track='all') }}" class="btn btn-send" style="min-width: auto; padding: 10px 16px; background: #6c757d;">All</a>
+        <a href="{{ url_for('admin.review_pending', sort_by=sort_by, order=order, track='automated') }}" class="btn btn-send" style="min-width: auto; padding: 10px 16px; background: #17a2b8;">Automated</a>
+        <a href="{{ url_for('admin.review_pending', sort_by=sort_by, order=order, track='manual') }}" class="btn btn-send" style="min-width: auto; padding: 10px 16px; background: #343a40;">Manual</a>
+
+        {% if not is_admin_helper %}
+        {# PRESERVED: Send Terms of Service - Only show if PENDING users are selected #}
+        <form id="send-tos-form" method="POST"
+              action="{{ url_for('admin.send_tokens') }}" style="display:none">
+          <button type="submit" class="btn btn-send">Send Terms of Service</button>
+        </form>
+
+        {# PRESERVED: Provision Selected Accounts - Only show if TOS_ACCEPTED users are selected #}
+        <form id="provision-form" method="POST"
+              action="{{ url_for('admin.provision') }}" style="display:none">
+          <button type="submit" class="btn btn-create">Provision Selected Accounts</button>
+        </form>
+        
+        {# PRESERVED: Resend Credentials - Only show if PENDING_LOGIN users are selected #}
+        <form id="resend-form" method="POST"
+              action="{{ url_for('admin.resend_credentials_bulk') }}" style="display:none">
+          <button type="submit" class="btn btn-send">Resend Credentials</button>
+        </form>
+        
+        {# PRESERVED: Resend TOS - Only show if TOS_EXPIRED, TOS_EMAIL_FAILED, or TOS_SENT users are selected #}
+        <form id="resend-tos-form" method="POST"
+              action="{{ url_for('admin.resend_tos') }}" style="display:none">
+          <button type="submit" class="btn btn-warning" style="min-width: auto; padding: 10px 16px;">Resend TOS</button>
+        </form>
+        
+        {# NEW: Reset Discovered Account Credentials - Only show if DISCOVERED_ACCOUNT_NO_LOGIN users are selected #}
+        <form id="reset-discovered-form" method="POST"
+              action="{{ url_for('admin.reset_discovered_credentials') }}" style="display:none">
+          <button type="button" onclick="confirmResetDiscoveredCredentials()" class="btn btn-send" style="background: #8b5cf6;">Reset Discovered Account Credentials</button>
+        </form>
+        {% endif %}
+      </div>
+
+  <form id="pending-list" method="POST">
+    <table>
+      <thead>
+        <tr>
+          <th>{% if not is_admin_helper %}<input type="checkbox" onclick="toggleAll(this.checked)">{% endif %}</th>
+          <th>
+            {% if sort_by == 'CAPID' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='CAPID', order=next_order, track=track) }}">
+              CAPID <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='CAPID', order='asc', track=track) }}">
+              CAPID
+            </a>
+            {% endif %}
+          </th>
+          <th>
+            {% if sort_by == 'Rank' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='Rank', order=next_order, track=track) }}">
+              Rank <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='Rank', order='asc', track=track) }}">
+              Rank
+            </a>
+            {% endif %}
+          </th>
+          <th>
+            {% if sort_by == 'NameLast' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='NameLast', order=next_order, track=track) }}">
+              Last Name <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='NameLast', order='asc', track=track) }}">
+              Last Name
+            </a>
+            {% endif %}
+          </th>
+          <th>
+            {% if sort_by == 'NameFirst' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='NameFirst', order=next_order, track=track) }}">
+              First Name <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='NameFirst', order='asc', track=track) }}">
+              First Name
+            </a>
+            {% endif %}
+          </th>
+          <th>
+            {% if sort_by == 'Unit' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='Unit', order=next_order, track=track) }}">
+              Unit <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='Unit', order='asc', track=track) }}">
+              Unit
+            </a>
+            {% endif %}
+          </th>
+          <th>
+            {% if sort_by == 'status' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='status', order=next_order, track=track) }}">
+              Status <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='status', order='asc', track=track) }}">
+              Status
+            </a>
+            {% endif %}
+          </th>
+          <th>
+            {% if sort_by == 'matched_at' %}
+            <a href="{{ url_for('admin.review_pending', sort_by='matched_at', order=next_order, track=track) }}">
+              Status Date <span style="font-size:0.8em;">{% if order=='asc' %}↑{% else %}↓{% endif %}</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin.review_pending', sort_by='matched_at', order='asc', track=track) }}">
+              Status Date
+            </a>
+            {% endif %}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in pending %}
+        <tr>
+          <td>
+            {% if not is_admin_helper %}
+            <input form="pending-list" type="checkbox" name="capid" value="{{ u.CAPID }}"
+                   onclick="handleShiftClick(this, event)">
+            {% endif %}
+          </td>
+          <td>{{ u.CAPID }}</td>
+          <td>{{ u.Rank }}</td>
+          <td>{{ u.NameLast }}</td>
+          <td>{{ u.NameFirst }}</td>
+          <td>{{ u.Unit }}</td>
+          <td>
+            {# Show real status if set; otherwise default to PENDING for confirmed #}
+            {% if u.status == "MANUAL_REVIEW_NEEDED" %}
+              <span style="background:#ffc107;color:#212529;padding:2px 6px;border-radius:3px;font-weight:bold;">MANUAL REVIEW</span>
+              {% if u.collision_details %}
+              <br><small style="color:#666;">
+                Existing: {{ u.collision_details.existing_name }}<br>
+                Email: {{ u.collision_details.existing_email }}<br>
+                Created: {{ u.collision_details.existing_creation_time[:10] if u.collision_details.existing_creation_time }}
+              </small>
+              {% endif %}
+            {% elif u.status %}
+              {{ u.status }}{% if u.automated_provisioning %} • <span style="background:#17a2b8;color:#fff;padding:2px 6px;border-radius:10px;font-size:0.85em;">Automated</span>{% endif %}
+            {% elif u.confirmed %}
+              PENDING{% if u.automated_provisioning %} • <span style="background:#17a2b8;color:#fff;padding:2px 6px;border-radius:10px;font-size:0.85em;">Automated</span>{% endif %}
+            {% else %}
+              {{ u.MatchCode }}
+            {% endif %}
+          </td>
+          <td>
+            {% if u.matched_at %}
+              {{ u.matched_at | format_datetime_short }}
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+        </table>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Theme Toggle Functionality (Global) - Load immediately to prevent flash
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    let lastChecked = null;
+
+    function toggleRow(cb) {
+      cb.closest('tr').classList.toggle('selected-row', cb.checked);
+      updateProvisionButton();
+      updateHeaderCheckbox();
+    }
+
+    function handleShiftClick(cb, event) {
+      if (event.shiftKey && lastChecked && lastChecked !== cb) {
+        // Get all checkboxes
+        const checkboxes = Array.from(document.querySelectorAll('#pending-list input[name=capid]'));
+        
+        // Find the indices of the last checked and current checkboxes
+        const lastIndex = checkboxes.indexOf(lastChecked);
+        const currentIndex = checkboxes.indexOf(cb);
+        
+        // Determine the range
+        const start = Math.min(lastIndex, currentIndex);
+        const end = Math.max(lastIndex, currentIndex);
+        
+        // Set all checkboxes in the range to the same state as the current checkbox
+        for (let i = start; i <= end; i++) {
+          checkboxes[i].checked = cb.checked;
+          toggleRow(checkboxes[i]);
+        }
+      } else {
+        // Normal click - just toggle the row
+        toggleRow(cb);
+      }
+      
+      // Remember this checkbox for next shift-click
+      lastChecked = cb;
+    }
+    
+    function updateHeaderCheckbox() {
+      const headerCheckbox = document.querySelector('thead input[type=checkbox]');
+      if (!headerCheckbox) return;
+      
+      const allDataCheckboxes = document.querySelectorAll('#pending-list tbody input[type=checkbox]');
+      const checkedDataCheckboxes = document.querySelectorAll('#pending-list tbody input[type=checkbox]:checked');
+      
+      if (checkedDataCheckboxes.length === 0) {
+        // None checked
+        headerCheckbox.checked = false;
+        headerCheckbox.indeterminate = false;
+      } else if (checkedDataCheckboxes.length === allDataCheckboxes.length) {
+        // All checked
+        headerCheckbox.checked = true;
+        headerCheckbox.indeterminate = false;
+      } else {
+        // Some checked
+        headerCheckbox.checked = false;
+        headerCheckbox.indeterminate = true;
+      }
+    }
+
+    function updateProvisionButton() {
+      const checkedBoxes = document.querySelectorAll('#pending-list tbody input[type=checkbox]:checked');
+      const sendTosForm = document.getElementById('send-tos-form');
+      const provisionForm = document.getElementById('provision-form');
+      const resendForm = document.getElementById('resend-form');
+      const resendTosForm = document.getElementById('resend-tos-form');
+      const resetDiscoveredForm = document.getElementById('reset-discovered-form');
+      
+      if (checkedBoxes.length === 0) {
+        // No users selected - hide all buttons
+        sendTosForm.style.display = 'none';
+        provisionForm.style.display = 'none';
+        resendForm.style.display = 'none';
+        resendTosForm.style.display = 'none';
+        if (resetDiscoveredForm) resetDiscoveredForm.style.display = 'none';
+        return;
+      }
+      
+      // Check statuses of selected users
+      // Status column is the 7th column (td:nth-child(7)), Status Date is the last column
+      let hasPending = false;
+      let hasTosAccepted = false;
+      let hasPendingLogin = false;
+      let hasTosExpired = false;
+      let hasTosEmailFailed = false;
+      let hasTosSent = false;
+      let hasDiscoveredAccountNoLogin = false;
+      
+      checkedBoxes.forEach(cb => {
+        const row = cb.closest('tr');
+        const statusCell = row.querySelector('td:nth-child(7)'); // Status column (7th column)
+        const statusText = statusCell ? statusCell.textContent.trim() : '';
+        
+        // Extract status from text (may have additional text like "• Automated")
+        const status = statusText.split('•')[0].trim();
+        
+        if (status === 'PENDING' || status === 'UNMATCHED' || !status) {
+          hasPending = true;
+        } else if (status === 'TOS_ACCEPTED') {
+          hasTosAccepted = true;
+        } else if (status === 'PENDING_LOGIN') {
+          hasPendingLogin = true;
+        } else if (status === 'TOS_EXPIRED') {
+          hasTosExpired = true;
+        } else if (status === 'TOS_EMAIL_FAILED') {
+          hasTosEmailFailed = true;
+        } else if (status === 'TOS_SENT') {
+          // TOS_SENT users should get "Resend TOS" option
+          hasTosSent = true;
+        } else if (status === 'DISCOVERED_ACCOUNT_NO_LOGIN') {
+          hasDiscoveredAccountNoLogin = true;
+        }
+      });
+      
+      sendTosForm.style.display = hasPending ? 'inline' : 'none';
+      provisionForm.style.display = hasTosAccepted ? 'inline' : 'none';
+      resendForm.style.display = hasPendingLogin ? 'inline' : 'none';
+      resendTosForm.style.display = (hasTosExpired || hasTosEmailFailed || hasTosSent) ? 'inline' : 'none';
+      if (resetDiscoveredForm) {
+        resetDiscoveredForm.style.display = hasDiscoveredAccountNoLogin ? 'inline' : 'none';
+      }
+    }
+    function toggleAll(val) {
+      document.querySelectorAll('#pending-list tbody input[type=checkbox]').forEach(cb => {
+        cb.checked = val;
+        toggleRow(cb);
+      });
+      lastChecked = null; // Reset shift-click tracking
+    }
+    // Processing overlay functions
+    function showProcessing(message = 'Processing... Please wait!') {
+      // Create overlay if it doesn't exist
+      let overlay = document.getElementById('processing-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'processing-overlay';
+        overlay.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.7);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 9999;
+          font-family: Arial, sans-serif;
+        `;
+        
+        const messageBox = document.createElement('div');
+        messageBox.style.cssText = `
+          background: white;
+          padding: 30px 40px;
+          border-radius: 8px;
+          text-align: center;
+          font-size: 18px;
+          font-weight: bold;
+          color: #333;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        `;
+        messageBox.textContent = message;
+        
+        const spinner = document.createElement('div');
+        spinner.style.cssText = `
+          margin: 20px auto 0;
+          width: 40px;
+          height: 40px;
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #007bff;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        `;
+        
+        // Add spinner animation
+        const style = document.createElement('style');
+        style.textContent = '@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }';
+        document.head.appendChild(style);
+        
+        messageBox.appendChild(spinner);
+        overlay.appendChild(messageBox);
+        document.body.appendChild(overlay);
+      }
+      overlay.style.display = 'flex';
+    }
+
+    function hideProcessing() {
+      const overlay = document.getElementById('processing-overlay');
+      if (overlay) {
+        overlay.style.display = 'none';
+      }
+    }
+
+    // Hook the toolbar forms to submit via the same checkbox list:
+    document.getElementById('send-tos-form').addEventListener('submit', e => {
+      showProcessing('Sending Terms of Service... Please wait!');
+      const list = document.getElementById('pending-list');
+      list.action = e.target.action;
+      list.submit();
+      e.preventDefault();
+    });
+    document.getElementById('provision-form').addEventListener('submit', e => {
+      showProcessing('Provisioning accounts... Please wait!');
+      const list = document.getElementById('pending-list');
+      list.action = e.target.action;
+      list.submit();
+      e.preventDefault();
+    });
+    document.getElementById('resend-form').addEventListener('submit', e => {
+      showProcessing('Resending credentials... Please wait!');
+      const list = document.getElementById('pending-list');
+      list.action = e.target.action;
+      list.submit();
+      e.preventDefault();
+    });
+    document.getElementById('resend-tos-form').addEventListener('submit', e => {
+      showProcessing('Resending Terms of Service... Please wait!');
+      const list = document.getElementById('pending-list');
+      list.action = e.target.action;
+      list.submit();
+      e.preventDefault();
+    });
+    
+    // Confirm Reset Discovered Account Credentials
+    function confirmResetDiscoveredCredentials() {
+      showModal(
+        'Reset Discovered Account Credentials',
+        'Reset credentials for selected discovered accounts?\n\nThis will:\n• Reset passwords in Google Workspace\n• Send new credentials via email\n• Change status to PENDING_LOGIN\n• Bring accounts into normal workflow',
+        {
+          confirm: true,
+          confirmText: 'Reset Credentials',
+          cancelText: 'Cancel',
+          onConfirm: () => {
+            // Copy checked CAPIDs from main form to reset-discovered-form
+            const resetForm = document.getElementById('reset-discovered-form');
+            const checkedBoxes = document.querySelectorAll('#pending-list input[name=capid]:checked');
+            
+            // Remove any existing hidden inputs
+            resetForm.querySelectorAll('input[name=capid]').forEach(input => input.remove());
+            
+            // Add hidden inputs for each checked CAPID
+            checkedBoxes.forEach(checkbox => {
+              const hiddenInput = document.createElement('input');
+              hiddenInput.type = 'hidden';
+              hiddenInput.name = 'capid';
+              hiddenInput.value = checkbox.value;
+              resetForm.appendChild(hiddenInput);
+            });
+            
+            // Now submit the form with the CAPIDs
+            resetForm.submit();
+          }
+        }
+      );
+    }
+  </script>
+    <!-- Global Footer -->
+    <footer style="
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #404040;
+      padding: 20px 0;
+      width: 100%;
+      text-align: center;
+      color: white;
+      z-index: 1000;
+    ">
+      <div style="font-size: 0.75em; margin-bottom: 3px;">
+        CAPWATCH Google Workspace Dashboard
+      </div>
+      <div style="font-size: 0.65em; color: #d0d0d0;">
+        by Maj Jayson Hansen (621633)
+      </div>
+    </footer>
+    
+    <!-- Custom Modal Dialog -->
+    <div id="modal-overlay" class="modal-overlay">
+      <div class="modal-dialog">
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-message" id="modal-message"></div>
+        <div class="modal-buttons" id="modal-buttons"></div>
+      </div>
+    </div>
+    
+    <script>
+      // Custom Modal Functions
+      function showModal(title, message, options = {}) {
+        const overlay = document.getElementById('modal-overlay');
+        const titleEl = document.getElementById('modal-title');
+        const messageEl = document.getElementById('modal-message');
+        const buttonsEl = document.getElementById('modal-buttons');
+        
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        buttonsEl.innerHTML = '';
+        
+        if (options.confirm) {
+          // Confirmation dialog (Yes/No or custom buttons)
+          const confirmBtn = document.createElement('button');
+          confirmBtn.className = 'modal-btn modal-btn-primary';
+          confirmBtn.textContent = options.confirmText || 'Yes';
+          confirmBtn.onclick = () => {
+            overlay.classList.remove('show');
+            if (options.onConfirm) options.onConfirm();
+          };
+          buttonsEl.appendChild(confirmBtn);
+          
+          const cancelBtn = document.createElement('button');
+          cancelBtn.className = 'modal-btn modal-btn-secondary';
+          cancelBtn.textContent = options.cancelText || 'Cancel';
+          cancelBtn.onclick = () => {
+            overlay.classList.remove('show');
+            if (options.onCancel) options.onCancel();
+          };
+          buttonsEl.appendChild(cancelBtn);
+        } else {
+          // Alert dialog (OK only)
+          const okBtn = document.createElement('button');
+          okBtn.className = 'modal-btn modal-btn-primary';
+          okBtn.textContent = 'OK';
+          okBtn.onclick = () => {
+            overlay.classList.remove('show');
+            if (options.onOk) options.onOk();
+          };
+          buttonsEl.appendChild(okBtn);
+        }
+        
+        overlay.classList.add('show');
+      }
+    </script>
+  </body>
+</html>

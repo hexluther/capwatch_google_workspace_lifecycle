@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>System Changes Log</title>
+  <style>
+    body { margin:8px; font-family:Arial,sans-serif; font-size:1.1em; }
+    h1 { font-size:1.8em; margin-bottom:16px; }
+    .toolbar { margin-bottom:16px; }
+    .toolbar a {
+      display:inline-block; padding:8px 16px; margin-right:8px; font-size:0.95em;
+      border:none; border-radius:4px; cursor:pointer; text-decoration:none;
+      color:#fff; background:#dc3545;
+    }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; }
+    th { background:#f8f9fa; font-weight:bold; cursor:pointer; }
+    th:hover { background:#e9ecef; }
+    tbody tr:nth-child(odd) { background:#e3f2fd; }
+    tbody tr:nth-child(even) { background:#ffffff; }
+    .timestamp { font-family: monospace; font-size: 0.9em; }
+    .change-sync { color: #17a2b8; }
+    .change-template { color: #6f42c1; }
+    .details { max-width: 300px; word-wrap: break-word; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>System Changes Log</h1>
+
+  <div class="toolbar">
+    <a href="{{ url_for('admin.admin_logs') }}"><i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Admin Logs</a>
+  </div>
+
+  {% if logs %}
+  <table>
+    <thead>
+      <tr>
+        <th>
+          <a href="?sort_by=timestamp&order={{ next_order }}" style="color:inherit; text-decoration:none;">
+            Timestamp {% if sort_by == 'timestamp' %}{{ '↑' if order == 'asc' else '↓' }}{% endif %}
+          </a>
+        </th>
+        <th>
+          <a href="?sort_by=admin_email&order={{ next_order }}" style="color:inherit; text-decoration:none;">
+            Admin {% if sort_by == 'admin_email' %}{{ '↑' if order == 'asc' else '↓' }}{% endif %}
+          </a>
+        </th>
+        <th>
+          <a href="?sort_by=change_type&order={{ next_order }}" style="color:inherit; text-decoration:none;">
+            Change Type {% if sort_by == 'change_type' %}{{ '↑' if order == 'asc' else '↓' }}{% endif %}
+          </a>
+        </th>
+        <th>Details</th>
+        {% if is_superadmin %}
+        <th>IP Address</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td class="timestamp">{{ log.timestamp | format_datetime }}</td>
+        <td>{{ log.admin_email or 'N/A' }}</td>
+        <td>
+          <span class="
+            {%- if log.change_type == 'sync_operation' -%}change-sync
+            {%- elif log.change_type == 'template_edit' -%}change-template
+            {%- endif -%}">
+            {{ log.change_type or 'N/A' }}
+          </span>
+        </td>
+        <td class="details">
+          {% if log.details %}
+            {% for key, value in log.details.items() %}
+              <strong>{{ key }}:</strong> {{ value }}<br>
+            {% endfor %}
+          {% else %}
+            N/A
+          {% endif %}
+        </td>
+        {% if is_superadmin %}
+        <td>{{ log.ip_address or 'N/A' }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p><em>No system changes logged yet.</em></p>
+  {% endif %}
+
+</body>
+</html>
+

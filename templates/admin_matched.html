@@ -1,0 +1,855 @@
+{# templates/admin_matched.html #}
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Matched Accounts</title>
+  <style>
+    /* Light theme variables */
+    :root {
+      --primary-color: #6366f1;
+      --primary-light: #8b5cf6;
+      --primary-dark: #4f46e5;
+      --secondary-color: #f8fafc;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark theme variables */
+    [data-theme="dark"] {
+      --primary-color: #4338ca;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --secondary-color: #1e293b;
+      --accent-color: #ef4444;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+      --shadow-hover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.25);
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      padding-bottom: 80px; /* Space for sticky footer */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-color);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      font-size: 0.9em;
+      gap: 12px;
+    }
+
+    .user-info img {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .user-info img:hover {
+      border-color: var(--primary-color);
+      transform: scale(1.05);
+    }
+
+    .user-info .role-badge {
+      background: var(--primary-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 32px;
+    }
+
+    .toolbar {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-color);
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow);
+    }
+
+    .action-btn {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .action-btn:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: white;
+    }
+
+    .btn-back {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+    }
+
+    .btn-back:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+      color: white;
+    }
+
+    /* PRESERVED: Reset Credentials button - hidden by default, shown when rows are checked */
+    #reset-credentials-btn { 
+      display: none; 
+    }
+
+    /* Selected row background color - theme-aware yellow highlight */
+    tbody tr.selected-row { 
+      background: #fff9a0 !important; /* Yellow highlight for light theme */
+    }
+    
+    [data-theme="dark"] tbody tr.selected-row {
+      background: rgba(255, 249, 160, 0.4) !important; /* More visible yellow for dark theme */
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--secondary-color);
+      font-weight: 600;
+      color: var(--text-color);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Alternating row background colors - theme-aware */
+    tbody tr:nth-child(odd) { 
+      background: rgba(99, 102, 241, 0.08); /* Light indigo tint */
+    }
+    tbody tr:nth-child(even) { 
+      background: rgba(139, 92, 246, 0.08); /* Light purple tint */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(odd) {
+      background: rgba(99, 102, 241, 0.15); /* Darker indigo for dark theme */
+    }
+    
+    [data-theme="dark"] tbody tr:nth-child(even) {
+      background: rgba(139, 92, 246, 0.15); /* Darker purple for dark theme */
+    }
+
+    /* Styling for sortable headers */
+    th a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: normal;
+      transition: var(--transition);
+    }
+    th a:hover {
+      text-decoration: underline;
+      color: var(--primary-color);
+    }
+    .sort-indicator { 
+      font-size: 0.8em; 
+    }
+
+    /* Search box styling */
+    .search-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #search-box {
+      padding: 10px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      font-size: 0.95em;
+      width: 250px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      transition: var(--transition);
+    }
+
+    #search-box:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    #clear-search {
+      padding: 10px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      background: var(--text-muted);
+      color: white;
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: var(--transition);
+      box-shadow: var(--shadow);
+    }
+
+    #clear-search:hover {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    #search-results {
+      color: var(--text-muted);
+      font-size: 0.9em;
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      table {
+        font-size: 0.9em;
+      }
+      
+      th, td {
+        padding: 8px;
+      }
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      z-index: 1000;
+      font-size: 24px;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    /* Sun/Moon Icons using CSS */
+    .theme-toggle::before {
+      content: '☀️';
+      transition: var(--transition);
+    }
+
+    [data-theme="dark"] .theme-toggle::before {
+      content: '🌙';
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme"></button>
+  <div class="container">
+    <div class="header">
+      <h1>CAPWATCH Google Workspace Dashboard</h1>
+      <div class="user-info">
+        <img src="{{ current_user.picture or (current_user.email|gravatar(32)) }}" alt="Admin">
+        <span>{{ current_user.email }}</span>
+        <span class="role-badge">{{ user_role }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn" style="min-width: auto; padding: 10px 20px;">Log Out</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1>Matched Accounts <span style="font-size: 0.7em; color: var(--text-muted); font-weight: normal;">({{ count }} members)</span></h1>
+
+      <div class="toolbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-back">
+          <i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard
+        </a>
+        
+        <div class="search-container">
+          <input type="text" id="search-box" placeholder="Search members...">
+          <button type="button" id="clear-search">Clear</button>
+          <span id="search-results"></span>
+        </div>
+        
+        <!-- PRESERVED: Reset Credentials button - appears when rows are checked -->
+        <button id="reset-credentials-btn" type="submit" form="matched-form" class="btn action-btn">Reset Credentials</button>
+      </div>
+
+  <form id="matched-form" method="POST" action="{{ url_for('admin.reset_matched_credentials') }}">
+    <table>
+    <thead>
+      <tr>
+        <th><input type="checkbox" onclick="toggleAll(this.checked)"></th>
+        {% for col,label in [
+          ('CAPID','CAPID'),
+          ('Rank','Rank'),
+          ('NameLast','Last Name'),
+          ('NameFirst','First Name'),
+          ('Unit','Unit'),
+          ('WorkspaceEmail','Workspace Email'),
+          ('MatchCode','Match Type')
+        ] %}
+        <th>
+          {% if sort_by == col %}
+            <a href="{{ url_for('admin.review_matched', sort_by=col, order=next_order) }}">
+              {{ label }}
+              <span class="sort-indicator">
+                {% if order=='asc' %}↑{% else %}↓{% endif %}
+              </span>
+            </a>
+          {% else %}
+            <a href="{{ url_for('admin.review_matched', sort_by=col, order='asc') }}">
+              {{ label }}
+            </a>
+          {% endif %}
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in matched %}
+      <tr>
+        <td><input type="checkbox" name="capid" value="{{ m.CAPID }}" onclick="handleShiftClick(this, event)"></td>
+        <td>{{ m.CAPID }}</td>
+        <td>{{ m.Rank }}</td>
+        <td>{{ m.NameLast }}</td>
+        <td>{{ m.NameFirst }}</td>
+        <td>{{ m.Unit }}</td>
+        <td>{{ m.WorkspaceEmail or '' }}</td>
+        <td>{{ m.MatchCode }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Theme Toggle Functionality (Global) - Load immediately to prevent flash
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    let lastChecked = null;
+
+    function toggleRow(cb) {
+      cb.closest('tr').classList.toggle('selected-row', cb.checked);
+      updateResetButton();
+    }
+
+    function handleShiftClick(cb, event) {
+      if (event.shiftKey && lastChecked && lastChecked !== cb) {
+        // Get all checkboxes
+        const checkboxes = Array.from(document.querySelectorAll('#matched-form input[name=capid]'));
+        
+        // Find the indices of the last checked and current checkboxes
+        const lastIndex = checkboxes.indexOf(lastChecked);
+        const currentIndex = checkboxes.indexOf(cb);
+        
+        // Determine the range
+        const start = Math.min(lastIndex, currentIndex);
+        const end = Math.max(lastIndex, currentIndex);
+        
+        // Set all checkboxes in the range to the same state as the current checkbox
+        for (let i = start; i <= end; i++) {
+          checkboxes[i].checked = cb.checked;
+          toggleRow(checkboxes[i]);
+        }
+      } else {
+        // Normal click - just toggle the row
+        toggleRow(cb);
+      }
+      
+      // Remember this checkbox for next shift-click
+      lastChecked = cb;
+    }
+    
+    function toggleAll(checked) {
+      document.querySelectorAll('#matched-form input[name="capid"]').forEach(cb => {
+        cb.checked = checked;
+        cb.closest('tr').classList.toggle('selected-row', checked);
+      });
+      updateResetButton();
+      lastChecked = null; // Reset shift-click tracking
+    }
+    
+    function updateResetButton() {
+      const checkboxes = document.querySelectorAll('#matched-form input[name="capid"]');
+      const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+      const resetBtn = document.getElementById('reset-credentials-btn');
+      
+      if (resetBtn) {
+        resetBtn.style.display = anyChecked ? 'inline-block' : 'none';
+      }
+    }
+    
+    // Initialize button visibility on page load
+    document.addEventListener('DOMContentLoaded', updateResetButton);
+    
+    // Processing overlay functions
+    function showProcessing(message = 'Processing... Please wait!') {
+      // Create overlay if it doesn't exist
+      let overlay = document.getElementById('processing-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'processing-overlay';
+        overlay.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.7);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 9999;
+          font-family: Arial, sans-serif;
+        `;
+        
+        const messageBox = document.createElement('div');
+        messageBox.style.cssText = `
+          background: white;
+          padding: 30px 40px;
+          border-radius: 8px;
+          text-align: center;
+          font-size: 18px;
+          font-weight: bold;
+          color: #333;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        `;
+        messageBox.textContent = message;
+        
+        const spinner = document.createElement('div');
+        spinner.style.cssText = `
+          margin: 20px auto 0;
+          width: 40px;
+          height: 40px;
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #007bff;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        `;
+        
+        // Add spinner animation
+        const style = document.createElement('style');
+        style.textContent = '@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }';
+        document.head.appendChild(style);
+        
+        messageBox.appendChild(spinner);
+        overlay.appendChild(messageBox);
+        document.body.appendChild(overlay);
+      }
+      overlay.style.display = 'flex';
+    }
+
+    function hideProcessing() {
+      const overlay = document.getElementById('processing-overlay');
+      if (overlay) {
+        overlay.style.display = 'none';
+      }
+    }
+
+    // Add custom confirmation dialog for reset credentials
+    function showConfirmDialog(message, onConfirm, onCancel) {
+      // Always remove existing overlay to ensure clean state and proper event listeners
+      let overlay = document.getElementById('confirm-overlay');
+      if (overlay) {
+        overlay.remove();
+      }
+      
+      // Create fresh overlay
+      overlay = document.createElement('div');
+      overlay.id = 'confirm-overlay';
+      overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 10000;
+        font-family: var(--font-stack);
+      `;
+      
+      const dialog = document.createElement('div');
+      dialog.style.cssText = `
+        background: var(--card-bg);
+        padding: 30px 40px;
+        border-radius: var(--radius);
+        text-align: center;
+        font-size: 16px;
+        color: var(--text-primary);
+        box-shadow: var(--shadow);
+        max-width: 500px;
+        width: 90%;
+        border: 1px solid var(--border-color);
+      `;
+      
+      const messageEl = document.createElement('div');
+      messageEl.style.cssText = `
+        margin-bottom: 30px;
+        line-height: 1.6;
+        white-space: pre-line;
+      `;
+      messageEl.textContent = message;
+      
+      const buttons = document.createElement('div');
+      buttons.style.cssText = `
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+      `;
+      
+      const confirmBtn = document.createElement('button');
+      confirmBtn.textContent = 'Yes, Reset Credentials';
+      confirmBtn.style.cssText = `
+        padding: 12px 24px;
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background 0.2s ease;
+      `;
+      confirmBtn.onmouseover = () => confirmBtn.style.background = '#c82333';
+      confirmBtn.onmouseout = () => confirmBtn.style.background = '#dc3545';
+      
+      const cancelBtn = document.createElement('button');
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.style.cssText = `
+        padding: 12px 24px;
+        background: #6c757d;
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background 0.2s ease;
+      `;
+      cancelBtn.onmouseover = () => cancelBtn.style.background = '#5a6268';
+      cancelBtn.onmouseout = () => cancelBtn.style.background = '#6c757d';
+      
+      confirmBtn.addEventListener('click', () => {
+        overlay.remove();
+        onConfirm();
+      });
+      
+      cancelBtn.addEventListener('click', () => {
+        overlay.remove();
+        onCancel();
+      });
+      
+      // Also allow clicking overlay background to cancel
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          overlay.remove();
+          onCancel();
+        }
+      });
+      
+      buttons.appendChild(confirmBtn);
+      buttons.appendChild(cancelBtn);
+      
+      dialog.appendChild(messageEl);
+      dialog.appendChild(buttons);
+      overlay.appendChild(dialog);
+      document.body.appendChild(overlay);
+    }
+
+    document.getElementById('matched-form').addEventListener('submit', function(e) {
+      const selectedCount = document.querySelectorAll('#matched-form input[name="capid"]:checked').length;
+      if (selectedCount > 0) {
+        e.preventDefault(); // Always prevent default first
+        
+        showConfirmDialog(
+          `Are you sure you want to reset credentials for ${selectedCount} matched user(s)?\n\nThis will:\n• Generate new passwords\n• Send credentials via email\n• Notify administrators\n\nThis action cannot be undone.`,
+          () => {
+            showProcessing('Resetting credentials... Please wait!');
+            // Submit the form
+            document.getElementById('matched-form').submit();
+          },
+          () => {
+            // Do nothing - user cancelled
+          }
+        );
+      }
+    });
+
+    // Search functionality
+    let allRows = [];
+    let totalRows = 0;
+    
+    function initializeSearch() {
+      // Get all data rows (exclude header)
+      allRows = Array.from(document.querySelectorAll('#matched-form tbody tr'));
+      totalRows = allRows.length;
+      updateSearchResults();
+    }
+    
+    function performSearch(query) {
+      const searchTerm = query.toLowerCase().trim();
+      let visibleCount = 0;
+      
+      allRows.forEach(row => {
+        if (searchTerm === '') {
+          // Show all rows when search is empty
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          // Get searchable text from the row
+          const cells = row.querySelectorAll('td');
+          const searchableText = Array.from(cells).map(cell => {
+            // Skip checkbox column
+            const checkbox = cell.querySelector('input[type="checkbox"]');
+            if (checkbox) return '';
+            return cell.textContent || '';
+          }).join(' ').toLowerCase();
+          
+          // Show/hide based on match
+          if (searchableText.includes(searchTerm)) {
+            row.style.display = '';
+            visibleCount++;
+          } else {
+            row.style.display = 'none';
+          }
+        }
+      });
+      
+      updateSearchResults(visibleCount, searchTerm);
+    }
+    
+    function updateSearchResults(visibleCount = totalRows, searchTerm = '') {
+      const resultsSpan = document.getElementById('search-results');
+      if (searchTerm) {
+        resultsSpan.textContent = `Showing ${visibleCount} of ${totalRows} members`;
+      } else {
+        resultsSpan.textContent = `${totalRows} members`;
+      }
+    }
+    
+    function clearSearch() {
+      document.getElementById('search-box').value = '';
+      performSearch('');
+      document.getElementById('search-box').focus();
+    }
+    
+    // Initialize search when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeSearch();
+      
+      // Real-time search as user types
+      const searchBox = document.getElementById('search-box');
+      searchBox.addEventListener('input', function() {
+        performSearch(this.value);
+      });
+      
+      // Clear button functionality
+      document.getElementById('clear-search').addEventListener('click', clearSearch);
+      
+      // Enable Enter key to focus search
+      document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'f') {
+          e.preventDefault();
+          searchBox.focus();
+          searchBox.select();
+        }
+      });
+    });
+  </script>
+    <!-- Global Footer -->
+    <footer style="
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0a0a0a;
+      border-top: 1px solid #404040;
+      padding: 20px 0;
+      width: 100%;
+      text-align: center;
+      color: white;
+      z-index: 1000;
+    ">
+      <div style="font-size: 0.75em; margin-bottom: 3px;">
+        CAPWATCH Google Workspace Dashboard
+      </div>
+      <div style="font-size: 0.65em; color: #d0d0d0;">
+        by Maj Jayson Hansen (621633)
+      </div>
+    </footer>
+  </body>
+</html>

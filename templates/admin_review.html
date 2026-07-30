@@ -1,0 +1,161 @@
+{# templates/admin_review.html #}
+<!doctype html>
+<html>
+<head>
+  {% include 'includes/fontawesome.html' %}
+  <meta charset="utf-8">
+{% include 'includes/csrf_protect.html' %}
+  <title>Unmatched Members</title>
+  <style>
+    body { margin:8px; font-family:Arial,sans-serif; font-size:1.1em; }
+    h1  { font-size:1.6em; margin-bottom:12px; }
+    .toolbar {
+      margin-bottom:12px;
+    }
+    .toolbar button,
+    .toolbar a.btn {
+      margin-right:6px;
+      padding:6px 12px;
+      font-size:0.9em;
+      border:none;
+      border-radius:4px;
+      cursor:pointer;
+      text-decoration:none;   /* no underlines */
+      color:#fff;
+    }
+    .btn-back    { background:#dc3545; } /* red */
+    .btn-confirm { background:#28a745; } /* green */
+    .btn-select, .btn-deselect { background:#007bff; } /* blue */
+    .btn-create, .btn-send { background:#28a745; } /* green, if you use these */
+
+    table {
+      border-collapse:collapse;
+      width:100%;
+    }
+    th, td {
+      border:1px solid #ccc;
+      padding:4px 6px;
+      vertical-align:middle;
+    }
+    th:first-child, td:first-child {
+      width:30px;
+      text-align:center;
+    }
+    tbody tr:nth-child(odd)  { background:#d0eaff; }
+    tbody tr:nth-child(even) { background:#d0ffd0; }
+    tbody tr.selected-row    { background:#fff9a0 !important; }
+    th a {
+      text-decoration:none;
+      color:inherit;
+      white-space:nowrap;
+    }
+    th a:hover { text-decoration:underline; }
+    .sort-indicator { font-size:0.8em; }
+
+    .action-btn {
+      background:#ffc107;
+      color:#000;
+      padding:4px 8px;
+      border-radius:4px;
+      font-size:0.85em;
+      text-decoration:none;
+    }
+    .action-btn:hover { background:#e0a800; }
+  </style>
+</head>
+<body>
+
+  <h1>Unmatched Members</h1>
+  <div class="toolbar">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn-back">
+      <i class="fa-solid fa-arrow-left back-nav-icon" aria-hidden="true"></i> Back to Dashboard
+    </a>
+    <button type="button" class="btn-select" onclick="selectAll(true)">
+      Select All
+    </button>
+    <button type="button" class="btn-deselect" onclick="selectAll(false)">
+      Deselect All
+    </button>
+    <form method="POST" action="{{ url_for('admin.confirm_accounts') }}" style="display:inline">
+      <button type="submit" class="btn-confirm">
+        Confirm Selection
+      </button>
+    </form>
+    <a href="{{ url_for('admin.provision') }}" class="btn-create">
+      Create Email Accounts
+    </a>
+    <a href="{{ url_for('admin.send_tokens') }}" class="btn-send">
+      Send Onboarding Emails
+    </a>
+  </div>
+
+  <form id="review-form" method="POST" action="{{ url_for('admin.confirm_accounts') }}">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          {% for col,label in [
+            ('CAPID','CAPID'),
+            ('Rank','Rank'),
+            ('NameLast','Last Name'),
+            ('NameFirst','First Name'),
+            ('Unit','Unit'),
+            ('MatchCode','Status'),
+          ] %}
+          <th>
+            {% if sort_by == col %}
+              <a href="{{ url_for('admin.review_unmatched', sort_by=col, order=next_order) }}">
+                {{ label }}
+                <span class="sort-indicator">
+                  {% if order=='asc' %}↑{% else %}↓{% endif %}
+                </span>
+              </a>
+            {% else %}
+              <a href="{{ url_for('admin.review_unmatched', sort_by=col, order='asc') }}">
+                {{ label }}
+              </a>
+            {% endif %}
+          </th>
+          {% endfor %}
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in new_candidates %}
+        <tr>
+          <td>
+            <input form="review-form" type="checkbox" name="capid"
+                   value="{{ m.CAPID }}" onchange="toggleRow(this)">
+          </td>
+          <td>{{ m.CAPID }}</td>
+          <td>{{ m.Rank }}</td>
+          <td>{{ m.NameLast }}</td>
+          <td>{{ m.NameFirst }}</td>
+          <td>{{ m.Unit }}</td>
+          <td>{{ m.MatchCode }}</td>
+          <td>
+            {% if m.MatchCode == 'Provisioned' %}
+              <form method="POST" action="{{ url_for('admin.resend_credentials', capid=m.CAPID) }}" style="display:inline;">
+                <button type="submit" class="action-btn">Resend Credentials</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+
+  <script>
+    function selectAll(on) {
+      document.querySelectorAll('input[name="capid"]').forEach(cb => {
+        cb.checked = on;
+        toggleRow(cb);
+      });
+    }
+    function toggleRow(cb) {
+      cb.closest('tr').classList.toggle('selected-row', cb.checked);
+    }
+  </script>
+</body>
+</html>
